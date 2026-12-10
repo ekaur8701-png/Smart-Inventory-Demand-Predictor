@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 public class SaleDao {
+    public record Summary(long entries, long units, double revenue) {}
+
     public void insert(int productId, int qty, double total, LocalDate date) {
         String sql = "INSERT INTO sales(product_id,quantity,total,sale_date) VALUES(?,?,?,?)";
         try (Connection c = Database.get(); PreparedStatement ps = c.prepareStatement(sql)) {
@@ -44,6 +46,37 @@ public class SaleDao {
                 rs.getInt(4), rs.getDouble(5), rs.getDate(6).toString()));
             return list;
         } catch (SQLException e) { throw new InventoryException("Failed to load all sales", e); }
+    }
+
+    public Summary summary(LocalDate fromInclusive, LocalDate toExclusive) {
+        if (fromInclusive == null || toExclusive == null || !fromInclusive.isBefore(toExclusive)) {
+            throw new InventoryException("A valid sales date range is required");
+        }
+        String sql = "SELECT COUNT(*), COALESCE(SUM(s.quantity),0), COALESCE(SUM(s.total),0) FROM sales s " +
+            "WHERE s.sale_date>=? AND s.sale_date<? AND (s.order_id IS NULL OR EXISTS " +
+            "(SELECT 1 FROM orders o WHERE o.id=s.order_id AND o.status<>'Cancelled'))";
+        try (Connection c = Database.get(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setDate(1, Date.valueOf(fromInclusive));
+            ps.setDate(2, Date.valueOf(toExclusive));
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return new Summary(rs.getLong(1), rs.getLong(2), rs.getDouble(3));
+            }
+        } catch (SQLException e) {
+            throw new InventoryException("Failed to summarize sales", e);
+        }
+    }
+
+    public Summary allTimeSummary() {
+        String sql = "SELECT COUNT(*), COALESCE(SUM(s.quantity),0), COALESCE(SUM(s.total),0) FROM sales s " +
+            "WHERE s.order_id IS NULL OR EXISTS " +
+            "(SELECT 1 FROM orders o WHERE o.id=s.order_id AND o.status<>'Cancelled')";
+        try (Connection c = Database.get(); Statement s = c.createStatement(); ResultSet rs = s.executeQuery(sql)) {
+            rs.next();
+            return new Summary(rs.getLong(1), rs.getLong(2), rs.getDouble(3));
+        } catch (SQLException e) {
+            throw new InventoryException("Failed to summarize sales", e);
+        }
     }
 
     public Map<Integer, Integer> unitsSoldByProductSince(LocalDate since) {

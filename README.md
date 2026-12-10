@@ -13,7 +13,10 @@ A Java web application for managing inventory, tracking demand, serving customer
 - PDF receipt generation after a successful order commit, unique invoice numbers, and receipt downloads.
 - CSV downloads for inventory, sales, orders, and suppliers. Generated reports are also written under `reports/`.
 - Customer feedback and contact forms, with administrator review and feedback deletion.
-- Role-aware access: new signups are customers; existing accounts migrate as staff; administrators can provision staff accounts.
+- A shared, rule-based Smart Assistant for live product, sales, restock, and website-help questions.
+- Role-aware access: new signups are customers; existing accounts migrate as staff; administrators can create, edit, activate/deactivate, reset, and delete staff accounts.
+- Unique staff usernames, profile and password self-service, account session revocation, and administrator-visible login and activity history.
+- Staff can view/search inventory, dashboards, and sales and record sales; only administrators can change product records, manage suppliers, or manage staff accounts.
 - Passwords use salted PBKDF2 hashes; session tokens are hashed in the database.
 - Responsive home/about content and a four-column footer matching the existing visual theme.
 
@@ -37,8 +40,9 @@ The schema is created and migrated idempotently by `Database.init()` at applicat
 |---|---|
 | `products` | Product catalog and on-hand stock |
 | `sales` | Sales activity, including sales linked to customer orders |
-| `users` | Email, password hash, and account role |
+| `users` | Email, unique username, display name, password hash, role, and active status |
 | `sessions` | Hashed login sessions and expiration |
+| `account_activity` | Staff login attempts and account activity history; retained after account deletion |
 | `suppliers` | Supplier contact and product details |
 | `orders` | Customer, total, status, and timestamp for each order |
 | `order_items` | Product-name/price snapshots and quantities per order |
@@ -66,6 +70,8 @@ Set `PORT` to change the listening port. On first startup, configure `ADMIN_EMAI
 
 Existing user rows are migrated to the `STAFF` role. New self-service registrations receive the `CUSTOMER` role. Administrators can create staff logins from the Team page.
 
+Staff log in with their unique username or email address. Administrators manage staff on the Team page; changing a staff password or deactivating an account revokes that account's active sessions. Staff can review their own profile and change their password from My account. Account roles are set only by server-side provisioning and cannot be changed through staff self-service.
+
 Contact information in the footer accepts `PROJECT_EMAIL`, `PROJECT_PHONE`, `PROJECT_ADDRESS`, and `PROJECT_HOURS`. The defaults are clearly marked demo details. Social profile links are intentionally not configured; no project accounts are fabricated.
 
 ## Workflow
@@ -77,16 +83,49 @@ Contact information in the footer accepts `PROJECT_EMAIL`, `PROJECT_PHONE`, `PRO
 5. Customers view order history and download receipts. Administrators search/filter orders and update status.
 6. Administrators review feedback and contact messages and download CSV reports.
 
+## Smart Assistant
+
+The floating assistant is part of the shared single-page interface, so it remains available across the home, dashboard, inventory, sales, restock, and about views. It uses Java keyword/phrase rules, normalization, and one-character product-token typo matching; it does not call an external AI service.
+
+`ChatbotService` reads products through `ProductDao`, restock/demand estimates through `InventoryService`, and sales through `SaleDao`. `SaleDao` provides read-only date-range and all-time aggregates; no chatbot request writes to inventory, sales, orders, or a new table. Customer accounts can ask for public product availability/prices and website help. Internal stock-risk, restock, and sales analytics require staff access. Customer details are not included in chatbot responses.
+
+Messages are limited to 500 characters, request bodies are size-limited, and user text is never interpreted as SQL or inserted into HTML. The API endpoint is:
+
+```text
+POST /api/chatbot/message
+Content-Type: application/json
+{"message":"Which products should I restock?"}
+```
+
+Run the focused chatbot tests and the application from this directory:
+
+```text
+mvn test
+mvn compile exec:java
+```
+
+To try the API from PowerShell, sign in with an existing account (replace the placeholders) and reuse its session cookie:
+
+```powershell
+$session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$credentials = @{ email = "YOUR_EMAIL"; password = "YOUR_PASSWORD" } | ConvertTo-Json
+Invoke-RestMethod -Uri http://localhost:8080/api/auth/login -Method Post -WebSession $session -ContentType 'application/json' -Body $credentials
+$question = @{ message = "Which products are running low?" } | ConvertTo-Json
+Invoke-RestMethod -Uri http://localhost:8080/api/chatbot/message -Method Post -WebSession $session -ContentType 'application/json' -Body $question
+```
+
 ## Screenshots
 
 No screenshots are currently included in this repository. Add current application screenshots here after launching with representative demo data.
 
 ## API overview
 
-- Authentication: `/api/auth/signup`, `/api/auth/login`, `/api/auth/me`, `/api/auth/logout`
+- Authentication/profile: `/api/auth/signup`, `/api/auth/login`, `/api/auth/me`, `/api/auth/password`, `/api/auth/logout`
+- Administrator staff management: `/api/admin/staff` (list/create), `/api/admin/staff/{id}` (edit/delete), `/api/admin/staff/{id}/status`, `/api/admin/staff/{id}/password`, `/api/admin/staff/{id}/history?type=login|activity`
 - Products, stock, sales, suggestions, restock requests, and dashboard: `/api/products`, `/api/sales`, `/api/suggestions`, `/api/requests`, `/api/report`
 - Orders and receipts: `/api/orders`, `/api/orders/{orderId}`, `/api/orders/{orderId}/status`, `/api/orders/{orderId}/receipt`
 - Suppliers and CSV reports: `/api/suppliers`, `/api/reports/{inventory|sales|orders|suppliers}`
 - Feedback and contacts: `/api/feedback`, `/api/feedback/featured`, `/api/contact`
+- Rule-based chatbot: `POST /api/chatbot/message`
 
 The application is intended for local coursework evaluation. Configure HTTPS, privacy terms, contact details, account lifecycle controls, and payment processing before exposing it as a production store. Checkout currently records an unpaid order; it does not process payments.

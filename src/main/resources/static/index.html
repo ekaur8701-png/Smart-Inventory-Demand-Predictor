@@ -210,9 +210,40 @@ td{vertical-align:middle}
 .footer-social{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:19px}.footer-social small{font-size:11px;color:#e3ddd6}
 button.btn{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
 button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,112,.18)}
+.chatbot-root{position:fixed;right:24px;bottom:22px;z-index:60;font-family:inherit}
+.chatbot-launcher{display:flex;align-items:center;gap:9px;padding:12px 17px;border:0;border-radius:999px;background:#302522;color:#fffaf4;font:inherit;font-size:14px;font-weight:650;line-height:1;box-shadow:0 12px 30px rgba(48,37,34,.28);cursor:pointer}
+.chatbot-launcher:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(48,37,34,.34)}
+.chatbot-launcher-icon{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#e3b2a7;color:#302522;font-size:17px}
+.chatbot-panel{position:absolute;right:0;bottom:70px;display:flex;flex-direction:column;width:min(390px,calc(100vw - 32px));height:min(610px,calc(100vh - 112px));min-height:360px;overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 24px 70px rgba(44,34,31,.27)}
+.chatbot-panel.is-minimized{height:auto;min-height:0}
+.chatbot-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;background:#302522;color:#fffaf4}
+.chatbot-heading{display:flex;align-items:center;gap:11px;min-width:0}
+.chatbot-avatar{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:13px;background:#e3b2a7;color:#302522;font-size:19px;font-weight:800}
+.chatbot-heading strong,.chatbot-heading small{display:block}
+.chatbot-heading strong{font-size:14px}
+.chatbot-heading small{margin-top:2px;color:#e8d8d1;font-size:11px}
+.chatbot-controls{display:flex;gap:5px}
+.chatbot-controls button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:20px;line-height:1;cursor:pointer}
+.chatbot-controls button:hover{background:rgba(255,255,255,.2)}
+.chatbot-messages{flex:1;overflow-y:auto;padding:16px;background:#f8f5f1;scrollbar-color:#cdbab2 transparent}
+.chatbot-message{max-width:90%;width:max-content;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px 14px 14px 4px;background:#fffdfa;color:var(--ink);font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.chatbot-message.user{margin-left:auto;border-color:#a96b70;border-radius:14px 14px 4px 14px;background:#a96b70;color:#fff}
+.chatbot-message.typing{display:flex;align-items:center;gap:5px;color:var(--mute)}
+.chatbot-typing-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:chatbot-bounce 1s infinite ease-in-out}
+.chatbot-typing-dot:nth-child(2){animation-delay:.15s}.chatbot-typing-dot:nth-child(3){animation-delay:.3s}
+@keyframes chatbot-bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.chatbot-suggestions{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 2px}
+.chatbot-suggestions button{padding:7px 9px;border:1px solid #d8c8c0;border-radius:999px;background:#fffdfa;color:#57433d;font:inherit;font-size:12px;line-height:1.3;text-align:left;cursor:pointer}
+.chatbot-suggestions button:hover{border-color:var(--accent);background:#f4e9e5}
+.chatbot-compose{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel)}
+.chatbot-compose input{min-width:0;flex:1;border-radius:999px;padding:10px 13px}
+.chatbot-compose button{flex:0 0 auto;border-radius:999px}
+.chatbot-compose button:disabled{opacity:.55;cursor:wait}
+.chatbot-panel.is-minimized .chatbot-messages,.chatbot-panel.is-minimized .chatbot-compose{display:none}
 @media(max-width:950px){.header-inner{padding:0 22px}.dashboard-columns{grid-template-columns:1fr}.header-inner{gap:12px}.site-header nav{max-width:70vw;overflow-x:auto}}
 @media(max-width:720px){.header-inner{padding:12px 16px}.site-header nav{max-width:100%;width:100%;padding-bottom:2px}.page-heading,.dashboard-hero{align-items:flex-start;flex-direction:column}.page-heading{margin-top:4px}.launch-grid{grid-template-columns:1fr}.launch-card{min-height:145px}.health-grid{grid-template-columns:1fr}.dashboard-hero{padding:24px}.sale-preview{align-items:flex-start;flex-direction:column}.table-panel{padding:6px 10px}}
 @media(max-width:720px){.home-hero{padding:28px 22px}.home-quote{grid-template-columns:1fr;padding:20px}.home-quote-actions{justify-content:flex-start}.home-category-grid,.home-product-grid{grid-template-columns:1fr}.home-section-heading{align-items:flex-start;flex-direction:column}}
+@media(max-width:480px){.chatbot-root{right:12px;bottom:12px}.chatbot-panel{right:0;bottom:66px;width:calc(100vw - 24px);height:min(72vh,620px);min-height:340px}.chatbot-launcher{padding:11px 14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 [hidden]{display:none!important}
 .auth-actions{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:14px}
@@ -225,6 +256,12 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
 .auth-field input{width:100%;padding:11px 12px}
 .auth-submit{width:100%;margin-top:8px}
 .auth-switch{display:flex;justify-content:center;align-items:center;gap:5px;margin:18px 0 0;color:var(--mute);font-size:14px}
+.staff-dialog{width:min(100% - 32px,620px);max-height:85vh;overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);box-shadow:0 18px 44px rgba(73,61,49,.2)}
+.staff-dialog::backdrop{background:rgba(38,30,27,.48)}
+.staff-dialog form{display:grid;gap:12px}
+.staff-dialog-actions,.staff-actions{display:flex;flex-wrap:wrap;gap:8px}
+.history-list{display:grid;gap:10px;max-height:55vh;overflow:auto;padding:0;list-style:none}
+.history-list li{padding:12px;border:1px solid var(--line);border-radius:12px;background:#fffdfa}
 </style>
 </head>
 <body>
@@ -247,6 +284,7 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
   <button data-t="messages" data-role="admin">Messages</button>
   <button data-t="team" data-role="admin">Team</button>
   <button data-t="suppliers" data-role="admin">Suppliers</button>
+  <button data-t="profile">My account</button>
     <button data-t="about">About</button>
 </nav>
 </div>
@@ -296,6 +334,33 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
     <div class="footer-bottom"><span>© 2026 Smart Inventory Demand Predictor. All Rights Reserved.</span><span>Stock clarity for every day</span></div>
   </div>
 </footer>
+<div id="chatbotRoot" class="chatbot-root" hidden>
+  <button id="chatbotToggle" class="chatbot-launcher" type="button" aria-controls="chatbotPanel" aria-expanded="false">
+    <span class="chatbot-launcher-icon" aria-hidden="true">✦</span><span>Smart Assistant</span>
+  </button>
+  <section id="chatbotPanel" class="chatbot-panel" aria-label="Smart Assistant" hidden>
+    <header class="chatbot-header">
+      <div class="chatbot-heading"><span class="chatbot-avatar" aria-hidden="true">SA</span><span><strong>Smart Assistant</strong><small>Rule-based · live inventory data</small></span></div>
+      <div class="chatbot-controls">
+        <button id="chatbotMinimize" type="button" aria-label="Minimize assistant" title="Minimize">−</button>
+        <button id="chatbotClose" type="button" aria-label="Close assistant" title="Close">×</button>
+      </div>
+    </header>
+    <div id="chatbotMessages" class="chatbot-messages" aria-live="polite" aria-relevant="additions text">
+      <div class="chatbot-message assistant chatbot-welcome">Hi! I’m your Smart Assistant. Ask about live product stock, prices, sales, restocking, or how to use this site.</div>
+      <div id="chatbotSuggestions" class="chatbot-suggestions" aria-label="Suggested questions">
+        <button type="button" data-chat-question="Show all products">Show all products</button>
+        <button type="button" data-chat-question="What is the stock of Notebook?">Check Notebook stock</button>
+        <button type="button" data-chat-question="Which products should I restock?" data-chat-staff-only>Restock advice</button>
+        <button type="button" data-chat-question="How do I add a product?" data-chat-staff-only>How to add a product</button>
+      </div>
+    </div>
+    <form id="chatbotForm" class="chatbot-compose">
+      <input id="chatbotInput" type="text" maxlength="500" autocomplete="off" placeholder="Ask about stock, sales or help…" aria-label="Your message" required>
+      <button id="chatbotSend" class="btn" type="submit">Send</button>
+    </form>
+  </section>
+</div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -403,7 +468,11 @@ function setAuthenticated(user) {
   $('#mainNav').hidden = !authenticated;
   $('#siteFooter').hidden = !authenticated;
   $('#authActions').hidden = !authenticated;
-  $('#accountEmail').textContent = user ? `${user.email} · ${user.role.toLowerCase()}` : '';
+  const chatbotRoot = $('#chatbotRoot');
+  if (chatbotRoot) chatbotRoot.hidden = !authenticated;
+  $('#accountEmail').textContent = user
+    ? `${user.displayName || user.username || user.email} · ${user.role.toLowerCase()}`
+    : '';
   document.querySelectorAll('#mainNav [data-role="staff"]').forEach(button => {
     button.hidden = user && user.role === 'CUSTOMER';
   });
@@ -413,6 +482,10 @@ function setAuthenticated(user) {
   document.querySelectorAll('#mainNav [data-role="customer"]').forEach(button => {
     button.hidden = !user || user.role !== 'CUSTOMER';
   });
+  document.querySelectorAll('[data-chat-staff-only]').forEach(button => {
+    button.hidden = !user || user.role === 'CUSTOMER';
+  });
+  if (!user) resetChatbotConversation();
 }
 function toast(msg, err) {
   const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
@@ -427,6 +500,130 @@ async function act(fn, okMsg) {
     if (okMsg) toast(okMsg);
     render();
   } catch (e) { toast(e.message, true); }
+}
+
+function appendChatbotMessage(role, text) {
+  const message = document.createElement('div');
+  message.className = `chatbot-message ${role}`;
+  message.textContent = text;
+  $('#chatbotMessages').appendChild(message);
+  $('#chatbotMessages').scrollTop = $('#chatbotMessages').scrollHeight;
+}
+
+function resetChatbotConversation() {
+  const messages = $('#chatbotMessages');
+  if (!messages) return;
+  messages.querySelectorAll('.chatbot-message:not(.chatbot-welcome)').forEach(message => message.remove());
+  $('#chatbotSuggestions').hidden = false;
+  const panel = $('#chatbotPanel');
+  panel.hidden = true;
+  panel.classList.remove('is-minimized');
+  $('#chatbotToggle').setAttribute('aria-expanded', 'false');
+}
+
+function setupChatbot() {
+  const panel = $('#chatbotPanel');
+  const toggle = $('#chatbotToggle');
+  const input = $('#chatbotInput');
+  const form = $('#chatbotForm');
+  const send = $('#chatbotSend');
+  const close = $('#chatbotClose');
+  const minimize = $('#chatbotMinimize');
+
+  toggle.onclick = () => {
+    if (panel.hidden) {
+      panel.hidden = false;
+      panel.classList.remove('is-minimized');
+      toggle.setAttribute('aria-expanded', 'true');
+      input.focus();
+    } else if (panel.classList.contains('is-minimized')) {
+      panel.classList.remove('is-minimized');
+      input.focus();
+    } else {
+      panel.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+    }
+  };
+  close.onclick = () => {
+    panel.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.focus();
+  };
+  minimize.onclick = () => {
+    const minimized = panel.classList.toggle('is-minimized');
+    minimize.textContent = minimized ? '□' : '−';
+    minimize.setAttribute('aria-label', minimized ? 'Restore assistant' : 'Minimize assistant');
+    minimize.title = minimized ? 'Restore' : 'Minimize';
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    void sendChatbotMessage(input, send);
+  };
+  document.querySelectorAll('[data-chat-question]').forEach(button => {
+    button.onclick = () => {
+      input.value = button.dataset.chatQuestion;
+      form.requestSubmit();
+    };
+  });
+}
+
+async function sendChatbotMessage(input, send) {
+  const panel = $('#chatbotPanel');
+  const question = input.value.trim();
+  if (!question || send.disabled) return;
+  if (question.length > 500) {
+    appendChatbotMessage('assistant', 'Please keep your question to 500 characters or fewer.');
+    return;
+  }
+
+  appendChatbotMessage('user', question);
+  input.value = '';
+  $('#chatbotSuggestions').hidden = true;
+  input.disabled = true;
+  send.disabled = true;
+
+  const typing = document.createElement('div');
+  typing.className = 'chatbot-message assistant typing';
+  typing.setAttribute('role', 'status');
+  typing.appendChild(document.createTextNode('Checking live data '));
+  for (let index = 0; index < 3; index++) {
+    const dot = document.createElement('span');
+    dot.className = 'chatbot-typing-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    typing.appendChild(dot);
+  }
+  $('#chatbotMessages').appendChild(typing);
+  $('#chatbotMessages').scrollTop = $('#chatbotMessages').scrollHeight;
+
+  try {
+    const response = await fetch('/api/chatbot/message', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: question})
+    });
+    const data = await response.json().catch(() => null);
+    if (response.status === 401) {
+      setAuthenticated(null);
+      toast('Your session expired. Please log in again.', true);
+      return;
+    }
+    if (!response.ok) {
+      throw new Error(data && typeof data.error === 'string' ? data.error : 'The assistant could not process that message.');
+    }
+    if (!data || typeof data.reply !== 'string' || !data.reply.trim()) {
+      throw new Error('The assistant returned an invalid response. Please try again.');
+    }
+    typing.remove();
+    appendChatbotMessage('assistant', data.reply.trim());
+  } catch (error) {
+    typing.remove();
+    appendChatbotMessage('assistant', `Sorry, ${error.message}`);
+  } finally {
+    if (typing.isConnected) typing.remove();
+    input.disabled = false;
+    send.disabled = false;
+    if (authenticated && !panel.hidden && !panel.classList.contains('is-minimized')) input.focus();
+  }
 }
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
@@ -456,7 +653,7 @@ function render() {
   }
   try {
     if (currentUser.role === 'CUSTOMER' && !['home', 'about', 'shop', 'orderHistory', 'feedback', 'contact', 'support'].includes(tab)) tab = 'home';
-    const page = ({home, about, overview, products: viewProducts, sell, reorder, sales, team, suppliers, shop, orderHistory, orders, feedback, contact, messages, support}[tab] || home)();
+    const page = ({home, about, overview, products: viewProducts, sell, reorder, sales, team, suppliers, shop, orderHistory, orders, feedback, contact, messages, support, profile}[tab] || home)();
     if (page && typeof page.catch === 'function') page.catch(e => {
       if (version === renderVersion) toast(e.message, true);
     });
@@ -468,9 +665,9 @@ function authScreen() {
   $('#view').innerHTML = `<section class="auth-page"><div class="auth-card">
     <span class="eyebrow">Smart Inventory</span>
     <h1>${signup ? 'Create your account' : 'Welcome back'}</h1>
-    <p>${signup ? 'Create a customer account to get started.' : 'Log in to continue to your inventory workspace.'}</p>
+    <p>${signup ? 'Create a customer account to get started.' : 'Log in with your staff username or account email.'}</p>
     <form id="authForm">
-      <div class="auth-field"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" maxlength="254" required></div>
+      <div class="auth-field"><label for="authIdentifier">${signup ? 'Email address' : 'Username or email'}</label><input id="authIdentifier" type="${signup ? 'email' : 'text'}" autocomplete="${signup ? 'email' : 'username'}" maxlength="254" required></div>
       <div class="auth-field"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="${signup ? 8 : 1}" maxlength="128" required></div>
       ${signup ? '<div class="empty">Use at least 8 characters for your password.</div>' : ''}
       <button class="btn auth-submit" type="submit">${signup ? 'Create account' : 'Log in'}</button>
@@ -482,10 +679,11 @@ function authScreen() {
   $('#authToggle').onclick = () => { authMode = signup ? 'login' : 'signup'; authScreen(); };
   $('#authForm').onsubmit = async event => {
     event.preventDefault();
-    const email = $('#authEmail').value;
+    const identifier = $('#authIdentifier').value;
     const password = $('#authPassword').value;
     try {
-      const user = await api(signup ? '/auth/signup' : '/auth/login', 'POST', {email, password});
+      const user = await api(signup ? '/auth/signup' : '/auth/login', 'POST',
+        signup ? {email: identifier, password} : {username: identifier, password});
       setAuthenticated(user);
       invalidateApiCache();
       await loadInventory();
@@ -657,15 +855,136 @@ function about() {
 
 async function team() {
   const accounts = await cachedApi('/admin/staff');
-  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Administrator</span><h2>Staff accounts</h2><p>Create staff logins without exposing credentials in the interface.</p></div></section>
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Administrator</span><h2>Staff accounts</h2><p>Create and manage staff access, reset credentials, and review account history.</p></div></section>
     <section class="panel form-card"><h3>Add a staff account</h3><form id="staffForm">
-      <div class="row"><input id="staffEmail" type="email" placeholder="Email address" maxlength="254" required>
-      <input id="staffPassword" type="password" placeholder="Temporary password (8+ characters)" minlength="8" maxlength="128" required>
+      <div class="row"><input id="staffUsername" placeholder="Unique username" maxlength="64" required>
+      <input id="staffName" placeholder="Full name" maxlength="120">
+      <input id="staffEmail" type="email" placeholder="Email address" maxlength="254" required></div>
+      <div class="row"><input id="staffPassword" type="password" placeholder="Temporary password (8+ characters)" minlength="8" maxlength="128" autocomplete="new-password" required>
       <button class="btn" type="submit">Create staff login</button></div></form></section>
-    <section class="panel table-panel"><h3>Administrators and staff</h3><div class="wrap">${accounts.length ? `<table><thead><tr><th>Email</th><th>Role</th></tr></thead><tbody>${accounts.map(account => `<tr><td>${esc(account.email)}</td><td>${esc(account.role)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No staff accounts found.</div>'}</div></section>`;
-  $('#staffForm').onsubmit = event => {
+    <section class="panel table-panel"><h3>Staff accounts</h3><div class="wrap">${accounts.length ? `<table><thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead><tbody>${accounts.map(account => `<tr>
+      <td>${esc(account.username)}</td><td>${esc(account.displayName)}</td><td>${esc(account.email)}</td><td>${account.active ? 'Active' : 'Inactive'}</td>
+      <td><div class="staff-actions"><button class="btn sm alt" data-staff-edit="${account.id}">Edit</button>
+      <button class="btn sm alt" data-staff-status="${account.id}" data-active="${!account.active}">${account.active ? 'Deactivate' : 'Activate'}</button>
+      <button class="btn sm alt" data-staff-reset="${account.id}">Reset password</button>
+      <button class="btn sm alt" data-staff-history="${account.id}">History</button>
+      <button class="btn sm del" data-staff-delete="${account.id}">Delete</button></div></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No staff accounts found.</div>'}</div></section>
+    <dialog id="staffDialog" class="staff-dialog"><div id="staffDialogContent"></div><div class="staff-dialog-actions"><button class="btn alt" id="staffDialogClose" type="button">Close</button></div></dialog>`;
+  const dialog = $('#staffDialog');
+  const dialogContent = $('#staffDialogContent');
+  $('#staffDialogClose').onclick = () => dialog.close();
+  const refreshStaff = async message => {
+    invalidateApiCache();
+    await team();
+    toast(message);
+  };
+  const openForm = (title, content) => {
+    dialogContent.innerHTML = `<h2>${title}</h2>${content}`;
+    dialog.showModal();
+  };
+  $('#staffForm').onsubmit = async event => {
     event.preventDefault();
-    act(() => api('/admin/staff', 'POST', {email: $('#staffEmail').value, password: $('#staffPassword').value}), 'Staff account created');
+    try {
+      await api('/admin/staff', 'POST', {
+        username: $('#staffUsername').value,
+        displayName: $('#staffName').value,
+        email: $('#staffEmail').value,
+        password: $('#staffPassword').value
+      });
+      await refreshStaff('Staff account created');
+    } catch (e) { toast(e.message, true); }
+  };
+  document.querySelectorAll('[data-staff-edit]').forEach(button => button.onclick = () => {
+    const account = accounts.find(item => item.id === +button.dataset.staffEdit);
+    if (!account) return;
+    openForm('Edit staff details', `<form id="staffEditForm">
+      <label>Username<input name="username" maxlength="64" value="${esc(account.username)}" required></label>
+      <label>Full name<input name="displayName" maxlength="120" value="${esc(account.displayName)}"></label>
+      <label>Email<input name="email" type="email" maxlength="254" value="${esc(account.email)}" required></label>
+      <div class="staff-dialog-actions"><button class="btn" type="submit">Save changes</button></div></form>`);
+    $('#staffEditForm').onsubmit = async event => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      try {
+        await api(`/admin/staff/${account.id}`, 'PUT', {
+          username: form.get('username'), displayName: form.get('displayName'), email: form.get('email')
+        });
+        dialog.close();
+        await refreshStaff('Staff details updated');
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+  document.querySelectorAll('[data-staff-status]').forEach(button => button.onclick = async () => {
+    try {
+      await api(`/admin/staff/${button.dataset.staffStatus}/status`, 'POST',
+        {active: button.dataset.active === 'true'});
+      await refreshStaff(button.dataset.active === 'true' ? 'Staff account activated' : 'Staff account deactivated');
+    } catch (e) { toast(e.message, true); }
+  });
+  document.querySelectorAll('[data-staff-reset]').forEach(button => button.onclick = () => {
+    const accountId = button.dataset.staffReset;
+    openForm('Reset staff password', `<p>Set a new temporary password. Existing sessions for this account will be ended.</p>
+      <form id="staffResetForm"><label>New password<input name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+      <div class="staff-dialog-actions"><button class="btn" type="submit">Reset password</button></div></form>`);
+    $('#staffResetForm').onsubmit = async event => {
+      event.preventDefault();
+      try {
+        await api(`/admin/staff/${accountId}/password`, 'POST', {newPassword: new FormData(event.currentTarget).get('password')});
+        dialog.close();
+        await refreshStaff('Password reset; active sessions were revoked');
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+  document.querySelectorAll('[data-staff-history]').forEach(button => button.onclick = async () => {
+    const account = accounts.find(item => item.id === +button.dataset.staffHistory);
+    if (!account) return;
+    openForm(`History · ${esc(account.username)}`, '<p>Loading account history…</p>');
+    try {
+      const [logins, activity] = await Promise.all([
+        api(`/admin/staff/${account.id}/history?type=login`),
+        api(`/admin/staff/${account.id}/history?type=activity`)
+      ]);
+      const renderHistory = items => items.length ? `<ul class="history-list">${items.map(item =>
+        `<li><strong>${esc(item.action)}</strong><br>${esc(item.details)}<br><small>${esc(item.occurredAt)}${item.actorUsername ? ` · ${esc(item.actorUsername)}` : ''}</small></li>`
+      ).join('')}</ul>` : '<p class="empty-state">No events recorded.</p>';
+      dialogContent.innerHTML = `<h2>History · ${esc(account.username)}</h2><h3>Login history</h3>${renderHistory(logins)}
+        <h3>Activity history</h3>${renderHistory(activity)}`;
+    } catch (e) {
+      dialogContent.innerHTML = `<h2>Account history</h2><p class="err">${esc(e.message)}</p>`;
+    }
+  });
+  document.querySelectorAll('[data-staff-delete]').forEach(button => button.onclick = async () => {
+    const account = accounts.find(item => item.id === +button.dataset.staffDelete);
+    if (!account || !confirm(`Delete staff account "${account.username}"? This cannot be undone.`)) return;
+    try {
+      await api(`/admin/staff/${account.id}`, 'DELETE');
+      await refreshStaff('Staff account deleted');
+    } catch (e) { toast(e.message, true); }
+  });
+}
+
+function profile() {
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Account</span><h2>My profile</h2><p>Review your account information and change your password.</p></div></section>
+    <section class="panel form-card"><h3>Profile details</h3><div class="feature-grid">
+      <div class="feature"><b>Name</b><span>${esc(currentUser.displayName || 'Not set')}</span></div>
+      <div class="feature"><b>Username</b><span>${esc(currentUser.username)}</span></div>
+      <div class="feature"><b>Email</b><span>${esc(currentUser.email)}</span></div>
+      <div class="feature"><b>Role</b><span>${esc(currentUser.role)}</span></div>
+    </div></section>
+    <section class="panel form-card"><h3>Change password</h3><form id="passwordForm">
+      <div class="row"><label>Current password<input id="currentPassword" type="password" autocomplete="current-password" maxlength="128" required></label>
+      <label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label></div>
+      <button class="btn" type="submit">Update password</button></form></section>`;
+  $('#passwordForm').onsubmit = async event => {
+    event.preventDefault();
+    try {
+      await api('/auth/password', 'POST', {
+        currentPassword: $('#currentPassword').value,
+        newPassword: $('#newPassword').value
+      });
+      event.currentTarget.reset();
+      toast('Password updated; other sessions were signed out');
+    } catch (e) { toast(e.message, true); }
   };
 }
 
@@ -746,9 +1065,10 @@ async function overview() {
 
 let q = '', sort = '', categoryFilter = '';
 function viewProducts() {
+  const canManageProducts = currentUser.role === 'ADMIN';
   const categories = [...new Set(products.map(product => product.category).filter(Boolean))].sort();
   $('#view').innerHTML = `<section class="page-heading">
-    <div><span class="eyebrow">Inventory</span><h2>Your product catalog</h2><p>Search your stock, update quantities and keep product details in one place.</p></div>
+    <div><span class="eyebrow">Inventory</span><h2>Your product catalog</h2><p>${canManageProducts ? 'Search your stock, update quantities and keep product details in one place.' : 'Search and review current product and stock details.'}</p></div>
     <div class="page-actions"><button class="btn alt" data-go="overview">Back to dashboard</button></div>
   </section>
   <div class="panel"><div class="row">
@@ -756,7 +1076,7 @@ function viewProducts() {
     <select id="categoryFilter"><option value="">All categories</option>${categories.map(category => `<option value="${esc(category)}">${esc(category)}</option>`).join('')}</select>
     <select id="sort"><option value="">Sort: newest last</option><option value="name">Name</option><option value="quantity">Quantity</option><option value="price">Price</option></select>
   </div><div class="wrap table-panel" id="plist"></div></div>
-  <div class="panel form-card"><span class="eyebrow">Expand your catalog</span><h3>Add a product</h3>
+  ${canManageProducts ? `<div class="panel form-card"><span class="eyebrow">Expand your catalog</span><h3>Add a product</h3>
   <p>Enter the basic details to start tracking a new item.</p>
   <div class="row">
     <input id="n" placeholder="Name"><input id="c" placeholder="Category">
@@ -764,7 +1084,7 @@ function viewProducts() {
   </div><div class="row">
     <input id="p" type="number" min="0" step="0.01" placeholder="Price"><input id="qt" type="number" min="0" placeholder="Opening stock"><input id="rl" type="number" min="0" placeholder="Reorder level">
     <button class="btn" id="add">Add product</button>
-  </div></div>`;
+  </div></div>` : ''}`;
   $('#sort').value = sort;
   $('#categoryFilter').value = categoryFilter;
   const load = () => {
@@ -776,7 +1096,7 @@ function viewProducts() {
     else if (sort === 'price') list.sort((a, b) => a.price - b.price);
     $('#plist').innerHTML = list.length ? `<table><tr><th>Name</th><th>Category</th><th>Type</th><th>Price</th><th>Stock</th><th>Reorder at</th><th></th></tr>
     ${list.map(p => `<tr><td>${productIdentity(p)}</td><td>${esc(p.category)}</td><td>${p.type.toLowerCase()}</td><td>${money(p.price)}</td><td>${p.quantity}</td><td>${p.reorderLevel}</td>
-    <td><button class="btn sm alt" data-details="${p.id}">Details</button> <button class="btn sm alt" data-edit="${p.id}">Edit</button> <button class="btn sm alt" data-in="${p.id}">Add stock</button> <button class="btn sm del" data-del="${p.id}">Delete</button></td></tr>`).join('')}</table>` : '<div class="empty">No products match. Clear the search or add a product below.</div>';
+    <td><button class="btn sm alt" data-details="${p.id}">Details</button>${canManageProducts ? ` <button class="btn sm alt" data-edit="${p.id}">Edit</button> <button class="btn sm alt" data-in="${p.id}">Add stock</button> <button class="btn sm del" data-del="${p.id}">Delete</button>` : ''}</td></tr>`).join('')}</table>` : '<div class="empty">No products match your search.</div>';
     document.querySelectorAll('[data-details]').forEach(b => b.onclick = () => {
       const p = products.find(item => item.id === +b.dataset.details);
       if (p) toast(`${p.name} · ${p.category} · ${money(p.price)} · ${p.quantity} in stock · reorder at ${p.reorderLevel}`);
@@ -809,9 +1129,11 @@ function viewProducts() {
   $('#q').oninput = e => { q = e.target.value; load(); };
   $('#categoryFilter').onchange = e => { categoryFilter = e.target.value; load(); };
   $('#sort').onchange = e => { sort = e.target.value; load(); };
-  $('#add').onclick = () => act(() => api('/products', 'POST', {
-    name: $('#n').value, category: $('#c').value, type: $('#t').value,
-    price: parseFloat($('#p').value) || 0, quantity: parseInt($('#qt').value) || 0, reorderLevel: parseInt($('#rl').value) || 0}), 'Product added');
+  if (canManageProducts) {
+    $('#add').onclick = () => act(() => api('/products', 'POST', {
+      name: $('#n').value, category: $('#c').value, type: $('#t').value,
+      price: parseFloat($('#p').value) || 0, quantity: parseInt($('#qt').value) || 0, reorderLevel: parseInt($('#rl').value) || 0}), 'Product added');
+  }
   load();
 }
 
@@ -1084,6 +1406,7 @@ function sell() {
 }
 
 async function reorder() {
+  const canReceiveStock = currentUser.role === 'ADMIN';
   const version = renderVersion;
   $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Restock planning</span><h2>Stay ahead of demand.</h2><p>Suggestions use recent sales, supplier lead time and a seven-day buffer to help you plan orders.</p></div></section><div class="empty-state">Loading restock suggestions…</div>`;
   const [sug, reqs] = await Promise.all([cachedApi('/suggestions'), cachedApi('/requests')]);
@@ -1102,7 +1425,7 @@ async function reorder() {
   <h3>Pending requests <span style="color:var(--mute);font-weight:400">(oldest first)</span></h3>
   <div class="panel">${reqs.length ? `<table><tr><th>#</th><th>Product</th><th>Quantity</th><th>Requested</th></tr>
   ${reqs.map(r => `<tr><td>${r.id}</td><td>${productIdentity(products.find(p => p.name === r.productName) || {name:r.productName})}</td><td>${r.quantity}</td><td>${r.requestedAt}</td></tr>`).join('')}</table>
-  <div class="row" style="margin:12px 0 0"><button class="btn" id="ful">Mark oldest request as received</button></div>` : '<div class="empty">Nothing pending. Queue a request from the table above.</div>'}</div>`;
+  ${canReceiveStock ? '<div class="row" style="margin:12px 0 0"><button class="btn" id="ful">Mark oldest request as received</button></div>' : ''}` : '<div class="empty">Nothing pending. Queue a request from the table above.</div>'}</div>`;
   document.querySelectorAll('[data-rq]').forEach(b => b.onclick = () =>
     act(() => api('/requests', 'POST', {productId: +b.dataset.rq, quantity: +b.dataset.n}), 'Request queued'));
   const f = $('#ful'); if (f) f.onclick = () => act(() => api('/requests/fulfil', 'POST'), 'Stock received and added');
@@ -1115,7 +1438,7 @@ async function sales() {
   if (version !== renderVersion || tab !== 'sales') return;
   $('#view').innerHTML = `<section class="page-heading">
     <div><span class="eyebrow">Sales activity</span><h2>Recent transactions</h2><p>Review recorded sales and the units and revenue they represent. Showing up to the latest 50 transactions.</p></div>
-    <div class="page-actions"><button class="btn" data-go="sell">Record a sale</button><button class="btn alt" id="exportSales">Export all sales (CSV)</button><button class="btn alt" data-go="overview">Dashboard</button></div>
+    <div class="page-actions"><button class="btn" data-go="sell">Record a sale</button>${currentUser.role === 'ADMIN' ? '<button class="btn alt" id="exportSales">Export all sales (CSV)</button>' : ''}<button class="btn alt" data-go="overview">Dashboard</button></div>
   </section>
   <section class="panel"><div class="row">
     <input id="salesSearch" type="search" placeholder="Search product name">
@@ -1154,9 +1477,12 @@ async function sales() {
     $('#salesTo').value = '';
     draw();
   };
-  $('#exportSales').onclick = () => act(() => downloadReport('sales'), 'Sales report downloaded');
+  if (currentUser.role === 'ADMIN') {
+    $('#exportSales').onclick = () => act(() => downloadReport('sales'), 'Sales report downloaded');
+  }
   draw();
 }
+setupChatbot();
 render();
 initialize();
 </script>

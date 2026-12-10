@@ -5,7 +5,7 @@ import java.sql.*;
 
 /** JDBC connection + schema creation (H2 embedded database stored in ./data). */
 public final class Database {
-    private static final String URL = "jdbc:h2:./data/inventory";
+    private static final String URL = System.getProperty("inventory.db.url", "jdbc:h2:./data/inventory");
     private Database() {}
 
     public static Connection get() throws SQLException {
@@ -22,12 +22,23 @@ public final class Database {
                 "total DOUBLE NOT NULL, sale_date DATE NOT NULL)");
             s.execute("CREATE TABLE IF NOT EXISTS users (" +
                 "id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(254) NOT NULL UNIQUE, " +
-                "password_hash VARCHAR(200) NOT NULL, role VARCHAR(20) NOT NULL DEFAULT 'STAFF')");
+                "username VARCHAR(254) NOT NULL UNIQUE, display_name VARCHAR(120) NOT NULL DEFAULT '', " +
+                "password_hash VARCHAR(200) NOT NULL, role VARCHAR(20) NOT NULL DEFAULT 'STAFF', " +
+                "is_active BOOLEAN NOT NULL DEFAULT TRUE)");
+            s.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(254)");
+            s.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name VARCHAR(120) NOT NULL DEFAULT ''");
             s.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'STAFF'");
+            s.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE");
+            s.execute("UPDATE users SET username=LOWER(email) WHERE username IS NULL OR username=''");
             s.execute("UPDATE users SET role='STAFF' WHERE role IS NULL OR role=''");
+            s.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username)");
             s.execute("CREATE TABLE IF NOT EXISTS sessions (" +
                 "token_hash CHAR(64) PRIMARY KEY, user_id INT NOT NULL, expires_at TIMESTAMP NOT NULL, " +
                 "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)");
+            s.execute("CREATE TABLE IF NOT EXISTS account_activity (" +
+                "id BIGINT AUTO_INCREMENT PRIMARY KEY, actor_user_id INT NOT NULL, subject_user_id INT, " +
+                "actor_username VARCHAR(254) NOT NULL, subject_username VARCHAR(254), " +
+                "action VARCHAR(80) NOT NULL, details VARCHAR(1000) NOT NULL, occurred_at TIMESTAMP NOT NULL)");
             s.execute("CREATE TABLE IF NOT EXISTS suppliers (" +
                 "id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(254), " +
                 "phone VARCHAR(40), address VARCHAR(500), products_supplied VARCHAR(1000))");
