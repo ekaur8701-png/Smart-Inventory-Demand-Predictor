@@ -20,6 +20,11 @@ public final class Database {
             s.execute("CREATE TABLE IF NOT EXISTS sales (" +
                 "id INT AUTO_INCREMENT PRIMARY KEY, product_id INT NOT NULL, quantity INT NOT NULL, " +
                 "total DOUBLE NOT NULL, sale_date DATE NOT NULL)");
+            s.execute("CREATE TABLE IF NOT EXISTS stock_notifications (" +
+                "id BIGINT AUTO_INCREMENT PRIMARY KEY, product_id INT NOT NULL UNIQUE, quantity INT NOT NULL, " +
+                "minimum_stock INT NOT NULL, status VARCHAR(30) NOT NULL, is_read BOOLEAN NOT NULL DEFAULT FALSE, " +
+                "active BOOLEAN NOT NULL DEFAULT TRUE, updated_at TIMESTAMP NOT NULL, " +
+                "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE)");
             s.execute("CREATE TABLE IF NOT EXISTS users (" +
                 "id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(254) NOT NULL UNIQUE, " +
                 "username VARCHAR(254) NOT NULL UNIQUE, display_name VARCHAR(120) NOT NULL DEFAULT '', " +

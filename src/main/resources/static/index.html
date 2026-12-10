@@ -240,8 +240,35 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
 .chatbot-compose button{flex:0 0 auto;border-radius:999px}
 .chatbot-compose button:disabled{opacity:.55;cursor:wait}
 .chatbot-panel.is-minimized .chatbot-messages,.chatbot-panel.is-minimized .chatbot-compose{display:none}
+.site-header nav .notification-bell{display:flex;align-items:center;gap:6px;position:relative}
+.notification-bell>span:first-child{font-size:19px;line-height:1}
+.notification-count{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--out);color:#fff;font-size:11px;font-weight:750}
+.site-header nav .cart-nav{display:flex;align-items:center;gap:6px}
+.cart-nav-count{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--accent);color:#fff;font-size:11px;font-weight:750}
+.forecast-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.forecast-chart{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fffdfa;padding:12px}
+.forecast-chart svg{display:block;width:100%;min-width:520px;height:auto}
+.forecast-legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin:8px 0}
+.forecast-legend span{display:inline-flex;align-items:center;gap:6px}
+.forecast-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.forecast-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.forecast-kpi{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.forecast-kpi strong{display:block;font-size:21px}
+.forecast-kpi span{color:var(--mute);font-size:12px}
+.alert-list{display:grid;gap:9px}
+.stock-alert-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fffdfa}
+.stock-alert-row.is-read{opacity:.72}
+.stock-alert-copy{min-width:0}
+.stock-alert-copy strong,.stock-alert-copy small{display:block}
+.stock-alert-copy small{color:var(--mute)}
+.stock-alert-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.stock-alert-status{white-space:nowrap}
+.stock-alert-status.low{background:var(--lowbg);color:var(--low)}
+.stock-alert-status.critical{background:#f4d9b8;color:#8f4b24}
+.stock-alert-status.out{background:var(--outbg);color:var(--out)}
 @media(max-width:950px){.header-inner{padding:0 22px}.dashboard-columns{grid-template-columns:1fr}.header-inner{gap:12px}.site-header nav{max-width:70vw;overflow-x:auto}}
 @media(max-width:720px){.header-inner{padding:12px 16px}.site-header nav{max-width:100%;width:100%;padding-bottom:2px}.page-heading,.dashboard-hero{align-items:flex-start;flex-direction:column}.page-heading{margin-top:4px}.launch-grid{grid-template-columns:1fr}.launch-card{min-height:145px}.health-grid{grid-template-columns:1fr}.dashboard-hero{padding:24px}.sale-preview{align-items:flex-start;flex-direction:column}.table-panel{padding:6px 10px}}
+@media(max-width:600px){.stock-alert-row{align-items:flex-start;flex-direction:column}.stock-alert-actions{justify-content:flex-start}.forecast-controls{align-items:stretch}.forecast-controls select{flex:1;min-width:170px}}
 @media(max-width:720px){.home-hero{padding:28px 22px}.home-quote{grid-template-columns:1fr;padding:20px}.home-quote-actions{justify-content:flex-start}.home-category-grid,.home-product-grid{grid-template-columns:1fr}.home-section-heading{align-items:flex-start;flex-direction:column}}
 @media(max-width:480px){.chatbot-root{right:12px;bottom:12px}.chatbot-panel{right:0;bottom:66px;width:calc(100vw - 24px);height:min(72vh,620px);min-height:340px}.chatbot-launcher{padding:11px 14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
@@ -272,11 +299,17 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
   <nav id="mainNav" aria-label="Main navigation" hidden>
   <button data-t="home" class="on">Home</button>
     <button data-t="overview" class="dashboard-nav" data-role="staff">Dashboard</button>
+      <button id="stockNotificationsBell" data-t="notifications" class="notification-bell" data-role="staff" aria-label="Stock alerts">
+        <span aria-hidden="true">♢</span><span class="notification-bell-label">Alerts</span><span id="stockNotificationCount" class="notification-count" hidden>0</span>
+      </button>
     <button data-t="products" data-role="staff">Inventory</button>
   <button data-t="sell" data-role="staff">Record a sale</button>
     <button data-t="reorder" data-role="staff">Restock</button>
   <button data-t="sales" data-role="staff">Sales history</button>
   <button data-t="shop" data-role="customer">Shop</button>
+    <button id="cartNav" data-t="cart" class="cart-nav" data-role="customer" aria-label="Cart">
+      <span>Cart</span><span id="cartItemCount" class="cart-nav-count" hidden>0</span>
+    </button>
   <button data-t="orderHistory" data-role="customer">My orders</button>
   <button data-t="orders" data-role="admin">Orders</button>
   <button data-t="feedback">Feedback</button>
@@ -385,6 +418,7 @@ function productIdentity(product) {
 }
 let tab = 'home', products = [], productsLoaded = false, authenticated = false, authMode = 'login', currentUser = null;
 let carouselTimer, renderVersion = 0, cacheVersion = 0;
+let stockAlertPollTimer, forecastRequestVersion = 0, forecastHorizon = 7, forecastProductSelection = '';
 const apiCache = new Map(), pendingApi = new Map();
 const cart = new Map();
 
@@ -473,6 +507,7 @@ function setAuthenticated(user) {
   $('#accountEmail').textContent = user
     ? `${user.displayName || user.username || user.email} · ${user.role.toLowerCase()}`
     : '';
+  updateCartBadge();
   document.querySelectorAll('#mainNav [data-role="staff"]').forEach(button => {
     button.hidden = user && user.role === 'CUSTOMER';
   });
@@ -485,7 +520,88 @@ function setAuthenticated(user) {
   document.querySelectorAll('[data-chat-staff-only]').forEach(button => {
     button.hidden = !user || user.role === 'CUSTOMER';
   });
+  configureStockAlertPolling(user);
   if (!user) resetChatbotConversation();
+}
+function configureStockAlertPolling(user) {
+  clearInterval(stockAlertPollTimer);
+  const count = $('#stockNotificationCount');
+  if (!user || user.role === 'CUSTOMER') {
+    count.textContent = '0';
+    count.hidden = true;
+    return;
+  }
+  void refreshStockAlertBadge().catch(error => console.error('Could not refresh stock alerts:', error));
+  stockAlertPollTimer = setInterval(() => {
+    if (!document.hidden) {
+      void refreshStockAlertBadge().catch(error => console.error('Could not refresh stock alerts:', error));
+    }
+  }, 30000);
+}
+function updateCartBadge() {
+  const badge = $('#cartItemCount');
+  if (!badge) return;
+  const itemCount = [...cart.values()].reduce((total, quantity) => total + quantity, 0);
+  badge.textContent = itemCount > 99 ? '99+' : String(itemCount);
+  badge.hidden = itemCount === 0;
+  $('#cartNav').setAttribute('aria-label', itemCount
+    ? `Cart, ${itemCount} item${itemCount === 1 ? '' : 's'}`
+    : 'Cart, empty');
+}
+async function refreshStockAlertBadge() {
+  if (!currentUser || currentUser.role === 'CUSTOMER') return null;
+  const summary = await api('/notifications');
+  updateStockAlertDisplay(summary);
+  return summary;
+}
+function updateStockAlertDisplay(summary) {
+  const unread = Math.max(0, Number(summary.unreadCount) || 0);
+  const count = $('#stockNotificationCount');
+  count.textContent = unread > 99 ? '99+' : String(unread);
+  count.hidden = unread === 0;
+  $('#stockNotificationsBell').setAttribute('aria-label',
+    unread ? `Stock alerts, ${unread} unread` : 'Stock alerts, none unread');
+  const dashboardAlerts = $('#dashboardStockAlerts');
+  if (dashboardAlerts) {
+    dashboardAlerts.innerHTML = renderStockAlertRows(summary.notifications.slice(0, 5));
+    setupAlertReadButtons();
+  }
+  const dashboardUnread = $('#dashboardUnreadCount');
+  if (dashboardUnread) dashboardUnread.textContent = String(unread);
+  const notificationList = $('#stockNotificationsList');
+  if (notificationList) {
+    notificationList.innerHTML = renderStockAlertRows(summary.notifications);
+    setupAlertReadButtons();
+  }
+}
+function alertStatusClass(status) {
+  if (status === 'Out of Stock') return 'out';
+  if (status === 'Critical Stock') return 'critical';
+  return 'low';
+}
+function renderStockAlertRows(notifications) {
+  if (!notifications.length) return '<div class="empty-state">No active low-stock alerts. Stock levels are currently above their minimums.</div>';
+  return `<div class="alert-list">${notifications.map(notification => `<div class="stock-alert-row ${notification.read ? 'is-read' : ''}">
+    <div class="stock-alert-copy"><strong>${esc(notification.productName)}</strong>
+      <small>Available: ${notification.quantity} · Minimum stock: ${notification.minimumStock}</small></div>
+    <div class="stock-alert-actions"><span class="tag stock-alert-status ${alertStatusClass(notification.status)}">${esc(notification.status)}</span>
+      ${notification.read ? '<span class="empty">Read</span>' : `<button class="btn alt sm" data-alert-read="${notification.id}">Mark read</button>`}</div>
+  </div>`).join('')}</div>`;
+}
+async function markStockAlertRead(id) {
+  try {
+    await api(`/notifications/${encodeURIComponent(id)}/read`, 'POST');
+    invalidateApiCache();
+    const summary = await refreshStockAlertBadge();
+    if (tab === 'notifications' && summary) renderStockNotifications(summary);
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+function setupAlertReadButtons() {
+  document.querySelectorAll('[data-alert-read]').forEach(button => {
+    button.onclick = () => void markStockAlertRead(button.dataset.alertRead);
+  });
 }
 function toast(msg, err) {
   const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
@@ -638,6 +754,7 @@ document.addEventListener('click', e => {
 
 function render() {
   clearInterval(carouselTimer);
+  updateCartBadge();
   const version = ++renderVersion;
   const view = $('#view');
   view.classList.remove('page-enter');
@@ -652,8 +769,8 @@ function render() {
     return;
   }
   try {
-    if (currentUser.role === 'CUSTOMER' && !['home', 'about', 'shop', 'orderHistory', 'feedback', 'contact', 'support'].includes(tab)) tab = 'home';
-    const page = ({home, about, overview, products: viewProducts, sell, reorder, sales, team, suppliers, shop, orderHistory, orders, feedback, contact, messages, support, profile}[tab] || home)();
+    if (currentUser.role === 'CUSTOMER' && !['home', 'about', 'shop', 'cart', 'orderHistory', 'feedback', 'contact', 'support'].includes(tab)) tab = 'home';
+    const page = ({home, about, overview, notifications: stockNotifications, products: viewProducts, sell, reorder, sales, team, suppliers, shop, cart: cartPage, orderHistory, orders, feedback, contact, messages, support, profile}[tab] || home)();
     if (page && typeof page.catch === 'function') page.catch(e => {
       if (version === renderVersion) toast(e.message, true);
     });
@@ -702,7 +819,7 @@ async function loadInventory() {
 
 function preloadNavigationData() {
   if (!currentUser || currentUser.role === 'CUSTOMER') return;
-  const paths = ['/report', '/suggestions', '/requests', '/sales'];
+  const paths = ['/report', '/suggestions', '/requests', '/sales', '/notifications'];
   void Promise.allSettled(paths.map(path => cachedApi(path))).then(results => {
     results.forEach((result, index) => {
       if (result.status === 'rejected') console.warn(`Could not preload ${paths[index]}:`, result.reason);
@@ -1014,15 +1131,125 @@ $('#logout').onclick = async () => {
   } catch (e) { toast(e.message, true); }
 };
 
+function renderForecastChart(forecast, horizon) {
+  const history = forecast.history || [];
+  const current = history.slice(-7);
+  const historical = history.slice(0, history.length - current.length);
+  const predicted = forecast.available ? (forecast.forecast || []).slice(0, horizon) : [];
+  const allValues = [...history.map(point => point.units), ...predicted.map(point => point.units)];
+  const maxValue = Math.max(1, ...allValues);
+  const width = 760, height = 270, left = 48, right = 18, top = 18, bottom = 42;
+  const plotWidth = width - left - right, plotHeight = height - top - bottom;
+  const pointCount = Math.max(2, history.length + predicted.length);
+  const x = index => left + index / (pointCount - 1) * plotWidth;
+  const y = value => top + plotHeight - Number(value) / maxValue * plotHeight;
+  const series = (points, offset, color) => {
+    if (!points.length) return '';
+    const coords = points.map((point, index) => `${x(offset + index)},${y(point.units)}`).join(' ');
+    const dots = points.map((point, index) => `<circle cx="${x(offset + index)}" cy="${y(point.units)}" r="3.3" fill="${color}"><title>${esc(point.date)}: ${Number(point.units).toLocaleString('en-IN')} units</title></circle>`).join('');
+    return `<polyline points="${coords}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${dots}`;
+  };
+  const grid = [0, 1, 2, 3].map(step => {
+    const value = maxValue * step / 3;
+    const lineY = y(value);
+    return `<line x1="${left}" y1="${lineY}" x2="${width - right}" y2="${lineY}" stroke="#e5ddd4" stroke-dasharray="3 5"/><text x="${left - 8}" y="${lineY + 4}" text-anchor="end" fill="#756f67" font-size="11">${value.toFixed(value < 10 ? 1 : 0)}</text>`;
+  }).join('');
+  const startLabel = history[0] ? esc(history[0].date.slice(5)) : '';
+  const currentLabel = history.length ? esc(history[history.length - 1].date.slice(5)) : '';
+  const endLabel = predicted.length ? esc(predicted[predicted.length - 1].date.slice(5)) : currentLabel;
+  return `<div class="forecast-chart"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Daily historical, current, and forecast product demand">
+    ${grid}${series(historical, 0, '#a57a48')}${series(current, historical.length, '#c98e91')}${series(predicted, history.length, '#58705b')}
+    <text x="${left}" y="${height - 12}" fill="#756f67" font-size="11">${startLabel}</text>
+    <text x="${x(Math.max(0, history.length - 1))}" y="${height - 12}" text-anchor="middle" fill="#756f67" font-size="11">Today · ${currentLabel}</text>
+    <text x="${width - right}" y="${height - 12}" text-anchor="end" fill="#756f67" font-size="11">${endLabel}</text>
+  </svg></div>
+  <div class="forecast-legend"><span><i style="background:#a57a48"></i>Historical sales</span><span><i style="background:#c98e91"></i>Current sales · last 7 days</span><span><i style="background:#58705b"></i>Predicted demand · estimate</span></div>`;
+}
+function renderForecastContent(forecast) {
+  const units = value => value == null ? '—' : Number(value).toLocaleString('en-IN');
+  const dailyAverage = forecast.weightedAverageDaily == null ? '—' : Number(forecast.weightedAverageDaily).toFixed(2);
+  return `<div class="forecast-kpis">
+    <div class="forecast-kpi"><strong>${units(forecast.historicalSales30Days)}</strong><span>Historical sales · 30 days</span></div>
+    <div class="forecast-kpi"><strong>${units(forecast.currentSales7Days)}</strong><span>Current sales · 7 days</span></div>
+    <div class="forecast-kpi"><strong>${forecast.available ? units(forecast.demandNext7Days) : 'Unavailable'}</strong><span>Estimated demand · next 7 days</span></div>
+    <div class="forecast-kpi"><strong>${forecast.available ? units(forecast.demandNext30Days) : 'Unavailable'}</strong><span>Estimated demand · next 30 days</span></div>
+    <div class="forecast-kpi"><strong>${forecast.available ? units(forecast.recommendedStock) : 'Unavailable'}</strong><span>Recommended stock to maintain</span></div>
+    <div class="forecast-kpi"><strong>${forecast.available ? units(forecast.suggestedReplenishment) : 'Unavailable'}</strong><span>Suggested replenishment · current stock ${units(forecast.currentStock)}</span></div>
+  </div>
+  <p class="empty">${esc(forecast.message)} ${forecast.available ? `Weighted average: ${dailyAverage} units/day. Recommendations include the existing minimum stock of ${units(forecast.minimumStock)}.` : ''}</p>
+  <div class="forecast-controls" aria-label="Forecast chart range">
+    <span>Show forecast:</span>
+    <button class="btn sm ${forecastHorizon === 7 ? '' : 'alt'}" type="button" data-forecast-days="7" aria-pressed="${forecastHorizon === 7}">7 days</button>
+    <button class="btn sm ${forecastHorizon === 30 ? '' : 'alt'}" type="button" data-forecast-days="30" aria-pressed="${forecastHorizon === 30}">30 days</button>
+  </div>
+  ${renderForecastChart(forecast, forecastHorizon)}
+  <p class="empty">Forecasts are estimates based on recorded sales, not guaranteed future sales. ${forecast.available ? '' : 'No future demand or stock recommendation is shown until enough sales history is available.'}</p>`;
+}
+function setupForecastRange(forecast) {
+  document.querySelectorAll('[data-forecast-days]').forEach(button => {
+    button.onclick = () => {
+      forecastHorizon = Number(button.dataset.forecastDays);
+      $('#forecastResults').innerHTML = renderForecastContent(forecast);
+      setupForecastRange(forecast);
+    };
+  });
+}
+async function loadDemandForecast(productId) {
+  const panel = $('#forecastResults');
+  if (!productId) {
+    panel.innerHTML = '<div class="empty-state">Add a product to view demand forecasting.</div>';
+    return;
+  }
+  const request = ++forecastRequestVersion;
+  panel.innerHTML = '<div class="empty-state">Loading recorded sales and forecast…</div>';
+  try {
+    const forecast = await api(`/forecast?productId=${encodeURIComponent(productId)}`);
+    if (request !== forecastRequestVersion || tab !== 'overview') return;
+    panel.innerHTML = renderForecastContent(forecast);
+    setupForecastRange(forecast);
+  } catch (error) {
+    if (request === forecastRequestVersion && tab === 'overview') {
+      panel.innerHTML = `<div class="empty-state">Forecast could not be loaded: ${esc(error.message)}</div>`;
+    }
+    throw error;
+  }
+}
+function renderStockNotifications(summary) {
+  const notifications = summary.notifications || [];
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Inventory monitoring</span><h2>Stock alerts</h2>
+    <p>${summary.unreadCount} unread alert${summary.unreadCount === 1 ? '' : 's'}. Alerts refresh from current inventory levels.</p></div>
+    <div class="page-actions"><button class="btn" data-go="reorder">Open restock page</button><button class="btn alt" data-go="overview">Back to dashboard</button></div></section>
+    <section class="panel"><div class="page-heading"><div><span class="eyebrow">Active notifications</span><h2>Products below minimum stock</h2>
+      <p>Low, critical and out-of-stock conditions are based on each product’s configured minimum level.</p></div></div>
+      <div id="stockNotificationsList">${renderStockAlertRows(notifications)}</div></section>`;
+  setupAlertReadButtons();
+}
+async function stockNotifications() {
+  const version = renderVersion;
+  $('#view').innerHTML = '<div class="empty-state">Checking current stock alerts…</div>';
+  const summary = await api('/notifications');
+  if (version !== renderVersion || tab !== 'notifications') return;
+  updateStockAlertDisplay(summary);
+  renderStockNotifications(summary);
+}
+
 async function overview() {
   const version = renderVersion;
   $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Inventory dashboard</span><h2>Your stock, at a glance.</h2><p>Loading your latest stock and sales details…</p></div></section><div class="empty-state">Preparing dashboard insights…</div>`;
-  const [r, suggestions] = await Promise.all([cachedApi('/report'), cachedApi('/suggestions')]);
+  const [r, suggestions, stockAlertSummary] = await Promise.all([
+    cachedApi('/report'), cachedApi('/suggestions'), api('/notifications')
+  ]);
   if (version !== renderVersion || tab !== 'overview') return;
+  updateStockAlertDisplay(stockAlertSummary);
   const max = Math.max(1, ...r.topSellers.map(t => t.units));
   const healthy = suggestions.filter(s => s.status === 'OK').length;
   const low = suggestions.filter(s => s.status === 'LOW').length;
   const out = suggestions.filter(s => s.status === 'OUT').length;
+  const selectedProductExists = products.some(product => String(product.id) === forecastProductSelection);
+  if (!selectedProductExists) forecastProductSelection = products.length ? String(products[0].id) : '';
+  const forecastOptions = products.map(product =>
+    `<option value="${product.id}" ${String(product.id) === forecastProductSelection ? 'selected' : ''}>${esc(product.name)}</option>`
+  ).join('');
   $('#view').innerHTML = `<section class="dashboard-hero">
     <div><span class="eyebrow">Inventory dashboard</span><h2>Your stock, at a glance.</h2>
     <p>Monitor inventory health, sales performance and the next actions that keep your shelves ready.</p></div>
@@ -1053,7 +1280,31 @@ async function overview() {
     ${Object.keys(r.byCategory).length ? `<div class="category-list">${Object.entries(r.byCategory).map(([k, v]) => `<span class="category-chip">${esc(k)} <b>${v}</b></span>`).join('')}</div>` : '<div class="empty-state">Add products to see your category mix.</div>'}
     <div class="page-actions" style="margin-top:18px"><button class="btn alt" data-go="products">Browse inventory</button></div>
     </section>
-  </div>`;
+  </div>
+  <section class="panel">
+    <div class="page-heading"><div><span class="eyebrow">Automatic inventory monitoring</span><h2>Low-stock alerts</h2>
+      <p>Unread alerts: <span id="dashboardUnreadCount">${stockAlertSummary.unreadCount}</span> · refreshed from current stock levels.</p></div>
+      <div class="page-actions"><button class="btn alt" data-go="notifications">View all alerts</button><button class="btn" data-go="reorder">Open restock page</button></div></div>
+    <div id="dashboardStockAlerts">${renderStockAlertRows(stockAlertSummary.notifications.slice(0, 5))}</div>
+  </section>
+  <section class="panel">
+    <div class="page-heading"><div><span class="eyebrow">Demand planning</span><h2>Demand forecasting</h2>
+      <p>Historical daily sales, recent sales and weighted moving-average estimates for an individual product.</p></div></div>
+    <div class="forecast-controls"><label for="forecastProduct">Select product</label>
+      <select id="forecastProduct" ${products.length ? '' : 'disabled'}>${forecastOptions || '<option value="">No products available</option>'}</select></div>
+    <div id="forecastResults" aria-live="polite"><div class="empty-state">Select a product to load the forecast.</div></div>
+  </section>`;
+  setupAlertReadButtons();
+  const forecastProduct = $('#forecastProduct');
+  if (forecastProduct) {
+    forecastProduct.onchange = () => {
+      forecastProductSelection = forecastProduct.value;
+      void loadDemandForecast(forecastProduct.value).catch(error => toast(error.message, true));
+    };
+    if (forecastProduct.value) {
+      void loadDemandForecast(forecastProduct.value).catch(error => toast(error.message, true));
+    }
+  }
   if (currentUser.role === 'ADMIN') {
     $('#view').insertAdjacentHTML('beforeend', `<section class="panel"><span class="eyebrow">Reports</span><h2>Download CSV reports</h2><div class="page-actions">
       <button class="btn alt" data-report="inventory">Inventory</button><button class="btn alt" data-report="sales">Sales</button><button class="btn alt" data-report="orders">Orders</button><button class="btn alt" data-report="suppliers">Suppliers</button>
@@ -1180,34 +1431,20 @@ async function suppliers() {
   };
 }
 
-function shop() {
-  const available = products.filter(product => product.quantity > 0);
+function cartPanel() {
   const subtotal = [...cart.entries()].reduce((sum, [id, quantity]) => {
     const product = products.find(item => item.id === id);
     return sum + (product ? product.price * quantity : 0);
   }, 0);
-  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer store</span><h2>Shop products</h2><p>Add items to your cart. Stock is checked again securely when you place the order.</p></div></section>
-    <section class="panel table-panel"><div class="wrap">${available.length ? `<table><thead><tr><th>Product</th><th>Category</th><th>Available</th><th>Unit price</th><th>Quantity</th><th></th></tr></thead><tbody>
-      ${available.map(product => `<tr><td>${productIdentity(product)}</td><td>${esc(product.category)}</td><td>${product.quantity}</td><td>${money(product.price)}</td>
-      <td><input data-cart-qty="${product.id}" type="number" min="1" max="${product.quantity}" value="${cart.get(product.id) || 1}" aria-label="Quantity for ${esc(product.name)}" style="width:82px"></td>
-      <td><button class="btn sm" data-cart-add="${product.id}">Add to cart</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No products are currently available.</div>'}</div></section>
-    <section class="panel form-card"><h3>Your cart</h3>${cart.size ? [...cart.entries()].map(([id, quantity]) => {
+  return `<section class="panel form-card"><h3>Your cart</h3>${cart.size ? [...cart.entries()].map(([id, quantity]) => {
       const product = products.find(item => item.id === id);
       return product ? `<div class="row"><span style="flex:1">${esc(product.name)} × ${quantity} · ${money(product.price * quantity)}</span><button class="btn sm alt" data-cart-dec="${id}">−</button><button class="btn sm alt" data-cart-inc="${id}">+</button><button class="btn sm del" data-cart-remove="${id}">Remove</button></div>` : '';
     }).join('') : '<p>Your cart is empty.</p>'}
       <div class="sale-preview"><span>Subtotal and total</span><strong>${money(subtotal)}</strong></div>
       <form id="checkoutForm"><div class="row"><input id="checkoutName" placeholder="Customer name" required maxlength="120">
       <button class="btn" type="submit" ${cart.size ? '' : 'disabled'}>Place order</button></div></form></section>`;
-  document.querySelectorAll('[data-cart-add]').forEach(button => button.onclick = () => {
-    const product = products.find(item => item.id === +button.dataset.cartAdd);
-    const quantity = +document.querySelector(`[data-cart-qty="${button.dataset.cartAdd}"]`).value;
-    if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > product.quantity) {
-      toast('Choose a quantity within available stock.', true);
-      return;
-    }
-    cart.set(product.id, Math.min(product.quantity, (cart.get(product.id) || 0) + quantity));
-    render();
-  });
+}
+function setupCartControls() {
   document.querySelectorAll('[data-cart-inc]').forEach(button => button.onclick = () => {
     const product = products.find(item => item.id === +button.dataset.cartInc);
     if (product && (cart.get(product.id) || 0) < product.quantity) cart.set(product.id, cart.get(product.id) + 1);
@@ -1223,7 +1460,8 @@ function shop() {
     cart.delete(+button.dataset.cartRemove);
     render();
   });
-  $('#checkoutForm').onsubmit = async event => {
+  const checkoutForm = $('#checkoutForm');
+  if (checkoutForm) checkoutForm.onsubmit = async event => {
     event.preventDefault();
     try {
       const result = await api('/orders', 'POST', {
@@ -1238,6 +1476,32 @@ function shop() {
       goTab('orderHistory');
     } catch (error) { toast(error.message, true); }
   };
+}
+function cartPage() {
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer store</span><h2>Your cart</h2>
+    <p>Review quantities and place your order. Stock is checked again securely at checkout.</p></div>
+    <div class="page-actions"><button class="btn alt" data-go="shop">Continue shopping</button></div></section>${cartPanel()}`;
+  setupCartControls();
+}
+function shop() {
+  const available = products.filter(product => product.quantity > 0);
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer store</span><h2>Shop products</h2><p>Add items to your cart. Stock is checked again securely when you place the order.</p></div>
+    <div class="page-actions"><button class="btn" data-go="cart">View cart (${[...cart.values()].reduce((sum, quantity) => sum + quantity, 0)})</button></div></section>
+    <section class="panel table-panel"><div class="wrap">${available.length ? `<table><thead><tr><th>Product</th><th>Category</th><th>Available</th><th>Unit price</th><th>Quantity</th><th></th></tr></thead><tbody>
+      ${available.map(product => `<tr><td>${productIdentity(product)}</td><td>${esc(product.category)}</td><td>${product.quantity}</td><td>${money(product.price)}</td>
+      <td><input data-cart-qty="${product.id}" type="number" min="1" max="${product.quantity}" value="${cart.get(product.id) || 1}" aria-label="Quantity for ${esc(product.name)}" style="width:82px"></td>
+      <td><button class="btn sm" data-cart-add="${product.id}">Add to cart</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No products are currently available.</div>'}</div></section>${cartPanel()}`;
+  document.querySelectorAll('[data-cart-add]').forEach(button => button.onclick = () => {
+    const product = products.find(item => item.id === +button.dataset.cartAdd);
+    const quantity = +document.querySelector(`[data-cart-qty="${button.dataset.cartAdd}"]`).value;
+    if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > product.quantity) {
+      toast('Choose a quantity within available stock.', true);
+      return;
+    }
+    cart.set(product.id, Math.min(product.quantity, (cart.get(product.id) || 0) + quantity));
+    render();
+  });
+  setupCartControls();
 }
 
 async function orderHistory() {

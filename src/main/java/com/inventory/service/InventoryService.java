@@ -22,6 +22,8 @@ public class InventoryService {
     private final SupplierDao supplierDao = new SupplierDao();
     private final OrderDao orderDao = new OrderDao();
     private final DemandEstimator estimator = new DemandEstimator();
+    private final ForecastService forecastService = new ForecastService();
+    private final StockAlertService stockAlertService = new StockAlertService();
     private final Queue<StockRequest> pending = new LinkedList<>();   // FIFO queue of restock requests
     private int requestSeq = 1;
 
@@ -129,6 +131,18 @@ public class InventoryService {
         Map<String, Integer> rank = Map.of("OUT", 0, "LOW", 1, "OK", 2);
         out.sort(Comparator.comparing((Suggestion s) -> rank.get(s.status())).thenComparingDouble(Suggestion::daysLeft));
         return out;
+    }
+
+    public DemandForecast forecast(int productId) {
+        return forecastService.forecast(productId);
+    }
+
+    public StockAlertService.NotificationSummary stockNotifications() {
+        return stockAlertService.notifications();
+    }
+
+    public void markStockNotificationRead(long id) {
+        stockAlertService.markRead(id);
     }
 
     public synchronized StockRequest queueRequest(int productId, int qty) {

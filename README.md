@@ -12,6 +12,8 @@ A Java web application for managing inventory, tracking demand, serving customer
 - Stock validation and decrement, order item snapshots, sales history updates, and inventory restoration when an eligible order is cancelled.
 - PDF receipt generation after a successful order commit, unique invoice numbers, and receipt downloads.
 - CSV downloads for inventory, sales, orders, and suppliers. Generated reports are also written under `reports/`.
+- Product-level 7-day and 30-day demand forecasts using a weighted moving average over recorded daily sales.
+- Persistent low, critical, and out-of-stock notifications with an unread count and restock shortcut.
 - Customer feedback and contact forms, with administrator review and feedback deletion.
 - A shared, rule-based Smart Assistant for live product, sales, restock, and website-help questions.
 - Role-aware access: new signups are customers; existing accounts migrate as staff; administrators can create, edit, activate/deactivate, reset, and delete staff accounts.
@@ -82,6 +84,26 @@ Contact information in the footer accepts `PROJECT_EMAIL`, `PROJECT_PHONE`, `PRO
 4. Checkout validates live stock and persists the order and item snapshots transactionally; a PDF receipt and invoice record are generated after commit.
 5. Customers view order history and download receipts. Administrators search/filter orders and update status.
 6. Administrators review feedback and contact messages and download CSV reports.
+
+## Demand forecasting and stock alerts
+
+The dashboard forecast uses the existing sales table and excludes sales attached to cancelled orders. It buckets the last 30 calendar days by product, including days with no recorded sales, then applies increasing weights to more recent days. Forecast totals are rounded up to whole units. At least seven distinct sale days in that 30-day window are required; otherwise the dashboard shows historical/current totals but does not invent a forecast or stock recommendation. Forecasts are estimates, not guaranteed sales. Recommended stock is the 30-day forecast plus the product's existing `reorder_level`.
+
+The existing `products.reorder_level` column is the minimum-stock threshold, so no additional product column is needed. Zero quantity is **Out of Stock**; positive quantity at or below half the threshold (rounded up) is **Critical Stock**; remaining quantities at or below the threshold are **Low Stock**. A single persistent notification row per product tracks the current unresolved stock issue. Quantity/status changes update that row and make it unread; resolving an alert deactivates it, and a later issue reuses the same row. The alert list is reconciled against current stock on dashboard/alert reads and refreshed while staff are signed in.
+
+Staff and administrators can use these authenticated endpoints:
+
+```text
+GET  /api/forecast?productId={id}
+GET  /api/notifications
+POST /api/notifications/{id}/read
+```
+
+Run the focused forecasting and stock-alert tests with:
+
+```text
+mvn -Dtest=ForecastServiceTest,StockAlertServiceTest test
+```
 
 ## Smart Assistant
 

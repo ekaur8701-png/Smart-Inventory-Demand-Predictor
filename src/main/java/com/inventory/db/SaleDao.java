@@ -6,8 +6,8 @@ import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.List;
 
 public class SaleDao {
     public record Summary(long entries, long units, double revenue) {}
@@ -46,6 +46,29 @@ public class SaleDao {
                 rs.getInt(4), rs.getDouble(5), rs.getDate(6).toString()));
             return list;
         } catch (SQLException e) { throw new InventoryException("Failed to load all sales", e); }
+    }
+
+    public Map<LocalDate, Long> dailyUnitsByProduct(int productId, LocalDate fromInclusive, LocalDate toExclusive) {
+        if (productId <= 0 || fromInclusive == null || toExclusive == null
+                || !fromInclusive.isBefore(toExclusive)) {
+            throw new InventoryException("A valid product and sales date range are required");
+        }
+        String sql = "SELECT s.sale_date, SUM(s.quantity) FROM sales s WHERE s.product_id=? " +
+            "AND s.sale_date>=? AND s.sale_date<? AND (s.order_id IS NULL OR EXISTS " +
+            "(SELECT 1 FROM orders o WHERE o.id=s.order_id AND o.status<>'Cancelled')) " +
+            "GROUP BY s.sale_date ORDER BY s.sale_date";
+        Map<LocalDate, Long> out = new LinkedHashMap<>();
+        try (Connection c = Database.get(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, productId);
+            ps.setDate(2, Date.valueOf(fromInclusive));
+            ps.setDate(3, Date.valueOf(toExclusive));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) out.put(rs.getDate(1).toLocalDate(), rs.getLong(2));
+            }
+            return out;
+        } catch (SQLException e) {
+            throw new InventoryException("Failed to load product sales history", e);
+        }
     }
 
     public Summary summary(LocalDate fromInclusive, LocalDate toExclusive) {

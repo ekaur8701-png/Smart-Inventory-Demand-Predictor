@@ -109,7 +109,9 @@ public class WebServer {
             }
             result = route(ex, user);
             if (user != null && "STAFF".equals(user.role())
-                && !ex.getRequestURI().getPath().startsWith("/api/auth/")) {
+                && !ex.getRequestURI().getPath().startsWith("/api/auth/")
+                && !("GET".equals(ex.getRequestMethod())
+                    && "/api/notifications".equals(ex.getRequestURI().getPath()))) {
                 auth.recordStaffActivity(user, ex.getRequestMethod() + " " + ex.getRequestURI().getPath());
             }
         } catch (AuthenticationException e) { status = e.getStatus(); result = Map.of("error", e.getMessage());
@@ -350,6 +352,16 @@ public class WebServer {
             case "suggestions":
                 if (method.equals("GET")) return svc.suggestions();
                 break;
+            case "forecast":
+                if (method.equals("GET")) return svc.forecast(positiveInt(q.get("productId"), "product ID"));
+                break;
+            case "notifications":
+                if (seg.length == 2 && method.equals("GET")) return svc.stockNotifications();
+                if (seg.length == 4 && seg[3].equals("read") && method.equals("POST")) {
+                    svc.markStockNotificationRead(positiveLong(seg[2], "stock alert ID"));
+                    return Map.of("ok", true);
+                }
+                break;
             case "requests":
                 if (seg.length == 2 && method.equals("GET")) return svc.pendingRequests();
                 if (seg.length == 2 && method.equals("POST")) { QtyReq r = gson.fromJson(body, QtyReq.class); return svc.queueRequest(r.productId(), r.quantity()); }
@@ -363,6 +375,28 @@ public class WebServer {
                 break;
         }
         throw new InventoryException("Unknown endpoint: " + method + " " + ex.getRequestURI().getPath());
+    }
+
+    private int positiveInt(String value, String label) {
+        if (value == null || value.isBlank()) throw new InventoryException("A valid " + label + " is required");
+        try {
+            int parsed = Integer.parseInt(value);
+            if (parsed > 0) return parsed;
+        } catch (NumberFormatException ignored) {
+            // Report malformed request values as client errors.
+        }
+        throw new InventoryException("A valid " + label + " is required");
+    }
+
+    private long positiveLong(String value, String label) {
+        if (value == null || value.isBlank()) throw new InventoryException("A valid " + label + " is required");
+        try {
+            long parsed = Long.parseLong(value);
+            if (parsed > 0) return parsed;
+        } catch (NumberFormatException ignored) {
+            // Report malformed request values as client errors.
+        }
+        throw new InventoryException("A valid " + label + " is required");
     }
 
     private String readRequestBody(HttpExchange ex, String path) throws IOException {
