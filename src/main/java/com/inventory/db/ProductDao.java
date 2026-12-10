@@ -43,6 +43,16 @@ public class ProductDao {
         } catch (SQLException e) { throw new InventoryException("Failed to add product", e); }
     }
 
+    public void update(Product p) {
+        String sql = "UPDATE products SET name=?,category=?,type=?,price=?,quantity=?,reorder_level=? WHERE id=?";
+        try (Connection c = Database.get(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, p.getName()); ps.setString(2, p.getCategory()); ps.setString(3, p.getType());
+            ps.setDouble(4, p.getPrice()); ps.setInt(5, p.getQuantity()); ps.setInt(6, p.getReorderLevel());
+            ps.setInt(7, p.getId());
+            if (ps.executeUpdate() == 0) throw new ProductNotFoundException(p.getId());
+        } catch (SQLException e) { throw new InventoryException("Failed to update product", e); }
+    }
+
     public void updateQuantity(int id, int qty) {
         try (Connection c = Database.get(); PreparedStatement ps = c.prepareStatement("UPDATE products SET quantity=? WHERE id=?")) {
             ps.setInt(1, qty); ps.setInt(2, id);
@@ -52,7 +62,20 @@ public class ProductDao {
 
     public void delete(int id) {
         try (Connection c = Database.get()) {
-            try (PreparedStatement ps = c.prepareStatement("DELETE FROM sales WHERE product_id=?")) { ps.setInt(1, id); ps.executeUpdate(); }
+            try (PreparedStatement ps = c.prepareStatement(
+                    "SELECT COUNT(*) FROM order_items i JOIN orders o ON o.id=i.order_id " +
+                    "WHERE i.product_id=? AND o.status IN ('Pending','Confirmed','Processing')")) {
+                ps.setInt(1, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next() && rs.getInt(1) > 0) {
+                        throw new InventoryException("Cannot delete a product in an active customer order");
+                    }
+                }
+            }
+            try (PreparedStatement ps = c.prepareStatement("DELETE FROM sales WHERE product_id=? AND order_id IS NULL")) {
+                ps.setInt(1, id);
+                ps.executeUpdate();
+            }
             try (PreparedStatement ps = c.prepareStatement("DELETE FROM products WHERE id=?")) {
                 ps.setInt(1, id);
                 if (ps.executeUpdate() == 0) throw new ProductNotFoundException(id);

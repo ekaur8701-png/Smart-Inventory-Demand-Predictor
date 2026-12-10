@@ -20,7 +20,8 @@ public class SaleDao {
 
     public List<Sale> recent(int limit) {
         String sql = "SELECT s.id, s.product_id, p.name, s.quantity, s.total, s.sale_date FROM sales s " +
-                     "JOIN products p ON p.id = s.product_id ORDER BY s.id DESC LIMIT ?";
+                     "JOIN products p ON p.id = s.product_id WHERE (s.order_id IS NULL OR EXISTS " +
+                     "(SELECT 1 FROM orders o WHERE o.id=s.order_id AND o.status<>'Cancelled')) ORDER BY s.id DESC LIMIT ?";
         List<Sale> list = new ArrayList<>();
         try (Connection c = Database.get(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, limit);
@@ -32,8 +33,23 @@ public class SaleDao {
         } catch (SQLException e) { throw new InventoryException("Failed to load sales", e); }
     }
 
+    public List<Sale> all() {
+        String sql = "SELECT s.id, s.product_id, p.name, s.quantity, s.total, s.sale_date FROM sales s " +
+                     "JOIN products p ON p.id = s.product_id WHERE (s.order_id IS NULL OR EXISTS " +
+                     "(SELECT 1 FROM orders o WHERE o.id=s.order_id AND o.status<>'Cancelled')) ORDER BY s.id DESC";
+        List<Sale> list = new ArrayList<>();
+        try (Connection c = Database.get(); PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) list.add(new Sale(rs.getInt(1), rs.getInt(2), rs.getString(3),
+                rs.getInt(4), rs.getDouble(5), rs.getDate(6).toString()));
+            return list;
+        } catch (SQLException e) { throw new InventoryException("Failed to load all sales", e); }
+    }
+
     public Map<Integer, Integer> unitsSoldByProductSince(LocalDate since) {
-        String sql = "SELECT product_id, SUM(quantity) FROM sales WHERE sale_date>=? GROUP BY product_id";
+        String sql = "SELECT product_id, SUM(quantity) FROM sales WHERE sale_date>=? AND " +
+            "(order_id IS NULL OR EXISTS (SELECT 1 FROM orders o WHERE o.id=sales.order_id AND o.status<>'Cancelled')) " +
+            "GROUP BY product_id";
         Map<Integer, Integer> out = new LinkedHashMap<>();
         try (Connection c = Database.get(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setDate(1, Date.valueOf(since));
@@ -44,8 +60,14 @@ public class SaleDao {
         } catch (SQLException e) { throw new InventoryException("Failed to aggregate sales", e); }
     }
 
-    public double totalRevenue() { return scalar("SELECT COALESCE(SUM(total),0) FROM sales"); }
-    public double totalUnits()   { return scalar("SELECT COALESCE(SUM(quantity),0) FROM sales"); }
+    public double totalRevenue() {
+        return scalar("SELECT COALESCE(SUM(s.total),0) FROM sales s WHERE s.order_id IS NULL OR EXISTS " +
+            "(SELECT 1 FROM orders o WHERE o.id=s.order_id AND o.status<>'Cancelled')");
+    }
+    public double totalUnits() {
+        return scalar("SELECT COALESCE(SUM(s.quantity),0) FROM sales s WHERE s.order_id IS NULL OR EXISTS " +
+            "(SELECT 1 FROM orders o WHERE o.id=s.order_id AND o.status<>'Cancelled')");
+    }
 
     private double scalar(String sql) {
         try (Connection c = Database.get(); Statement s = c.createStatement(); ResultSet rs = s.executeQuery(sql)) {
@@ -56,7 +78,9 @@ public class SaleDao {
     /** Aggregate SQL with GROUP BY: top sellers. */
     public List<Map<String, Object>> topSellers(int limit) {
         String sql = "SELECT p.name, SUM(s.quantity) AS units, SUM(s.total) AS revenue FROM sales s " +
-                     "JOIN products p ON p.id = s.product_id GROUP BY p.name ORDER BY units DESC LIMIT ?";
+                     "JOIN products p ON p.id = s.product_id WHERE s.order_id IS NULL OR EXISTS " +
+                     "(SELECT 1 FROM orders o WHERE o.id=s.order_id AND o.status<>'Cancelled') " +
+                     "GROUP BY p.name ORDER BY units DESC LIMIT ?";
         List<Map<String, Object>> out = new ArrayList<>();
         try (Connection c = Database.get(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, limit);

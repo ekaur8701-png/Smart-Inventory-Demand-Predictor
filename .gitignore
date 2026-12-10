@@ -3,3 +3,4 @@ data/
 *.class
 .idea/
 .vscode/
+dependency-reduced-pom.xml

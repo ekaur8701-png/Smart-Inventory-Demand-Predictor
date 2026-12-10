@@ -52,7 +52,7 @@ nav button.on{box-shadow:0 5px 16px rgba(169,107,112,.18)}
 .site-footer{border-top:1px solid var(--line);background:rgba(255,253,250,.88)}
 .site-footer{background:#25211f;color:#fffaf4;border-top:4px solid #c98e91}
 .footer-inner{width:100%;padding:36px clamp(20px,5vw,72px) 18px}
-.footer-main{display:grid;grid-template-columns:2fr 1fr 1fr;gap:36px;padding-bottom:28px}
+.footer-main{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:30px;padding-bottom:28px}
 .footer-brand{font-size:21px;font-weight:800;margin-bottom:8px}
 .footer-description{max-width:360px;color:#e3ddd6;margin:0}
 .footer-title{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#f0b9ad;margin:4px 0 12px}
@@ -61,6 +61,7 @@ nav button.on{box-shadow:0 5px 16px rgba(169,107,112,.18)}
 .footer-link:hover{text-decoration:underline}
 .footer-bottom{border-top:1px solid rgba(255,255,255,.24);padding-top:16px;display:flex;justify-content:space-between;gap:16px;color:#e3ddd6;font-size:13px}
 input,select{border-color:#d8cfc3}
+textarea{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);resize:vertical}
 input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#b8797d}
 button.btn{box-shadow:0 4px 12px rgba(169,107,112,.12)}
 *{box-sizing:border-box}
@@ -123,6 +124,38 @@ main{max-width:1600px;margin:0 auto}
 .launch-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--okbg);color:var(--ok);font-size:20px;margin-bottom:16px}
 .launch-card strong{display:block;font-size:18px;margin-bottom:5px}
 .launch-card span{display:block;color:var(--mute);font-size:14px}
+.home-hero{position:relative;isolation:isolate;border:0;background:linear-gradient(125deg,#2c2523 0%,#57433d 60%,#8f6261 100%);color:#fffaf4;box-shadow:0 24px 54px rgba(58,42,38,.22)}
+.home-hero:after{content:"";position:absolute;z-index:-1;width:340px;height:340px;border:1px solid rgba(255,255,255,.14);border-radius:50%;right:22%;top:-200px;box-shadow:0 0 0 32px rgba(255,255,255,.035),0 0 0 68px rgba(255,255,255,.025)}
+.home-hero .hero-copy h2{max-width:620px}
+.home-hero .hero-copy p{color:#f1e7df}
+.home-hero .eyebrow{background:rgba(255,255,255,.13);color:#fffaf4}
+.home-hero .btn{background:#e3b2a7;border-color:#e3b2a7;color:#2c2523}
+.home-hero .btn.alt{background:transparent;border-color:rgba(255,255,255,.55);color:#fffaf4}
+.home-quote{display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px;padding:24px 28px;margin:18px 0 24px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(115deg,#eee4d8,#f8f2eb 65%,#e6d2cf)}
+.home-quote-label{display:block;color:var(--low);font-size:12px;font-weight:750;letter-spacing:1.2px;text-transform:uppercase}
+.home-quote blockquote{margin:8px 0 4px;font:clamp(21px,2.4vw,30px)/1.25 Georgia,serif;letter-spacing:-.4px}
+.home-quote small{color:var(--mute)}
+.home-quote-actions{display:flex;gap:8px}
+.home-category-grid,.home-product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:12px 0 24px}
+.home-category{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:145px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.home-category:hover,.home-product-card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 14px 28px rgba(73,61,49,.1)}
+.home-category-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--okbg);color:var(--ok);font-size:18px}
+.home-category strong{font-size:17px}
+.home-category span:last-child{color:var(--mute);font-size:13px}
+.home-product-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.home-product-card{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.home-product-card .product-visual{width:76px;height:76px;flex-basis:76px;border-radius:16px}
+.home-product-copy{min-width:0}
+.home-product-copy strong,.home-product-copy span{display:block}
+.home-product-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-product-copy span{color:var(--mute);font-size:13px}
+.home-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:24px 0 10px}
+.sample-history{margin-top:16px;padding:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,var(--panel),#f5eee7)}
+.sample-history-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sample-history-head h3{margin:0;font-size:18px}
+.sample-history-note{margin:6px 0 14px;color:var(--mute);font-size:13px}
+.sample-history table{background:rgba(255,255,255,.55);border-radius:10px;overflow:hidden}
+.home-section-heading h2{margin:5px 0 0;font-size:clamp(22px,2.5vw,30px);letter-spacing:-.7px}
 .product-name{display:inline-flex;align-items:center;gap:10px;min-width:170px;font-weight:650}
 .product-visual{width:50px;height:50px;flex:0 0 50px;display:block;object-fit:cover;border:1px solid var(--line);border-radius:13px;background:var(--panel);box-shadow:0 4px 10px rgba(73,61,49,.06);transition:transform .22s ease}
 .product-name:hover .product-visual{transform:rotate(-5deg) scale(1.06)}
@@ -174,10 +207,12 @@ td{vertical-align:middle}
 .site-footer{margin-top:26px}
 .footer-link{transition:color .18s ease,transform .18s ease}
 .footer-link:hover{color:#f3e5d2;transform:translateX(3px)}
+.footer-social{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:19px}.footer-social small{font-size:11px;color:#e3ddd6}
 button.btn{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
 button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,112,.18)}
 @media(max-width:950px){.header-inner{padding:0 22px}.dashboard-columns{grid-template-columns:1fr}.header-inner{gap:12px}.site-header nav{max-width:70vw;overflow-x:auto}}
 @media(max-width:720px){.header-inner{padding:12px 16px}.site-header nav{max-width:100%;width:100%;padding-bottom:2px}.page-heading,.dashboard-hero{align-items:flex-start;flex-direction:column}.page-heading{margin-top:4px}.launch-grid{grid-template-columns:1fr}.launch-card{min-height:145px}.health-grid{grid-template-columns:1fr}.dashboard-hero{padding:24px}.sale-preview{align-items:flex-start;flex-direction:column}.table-panel{padding:6px 10px}}
+@media(max-width:720px){.home-hero{padding:28px 22px}.home-quote{grid-template-columns:1fr;padding:20px}.home-quote-actions{justify-content:flex-start}.home-category-grid,.home-product-grid{grid-template-columns:1fr}.home-section-heading{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 [hidden]{display:none!important}
 .auth-actions{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:14px}
@@ -199,11 +234,19 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
   <div id="authActions" class="auth-actions" hidden><span id="accountEmail"></span><button class="btn alt sm" id="logout">Log out</button></div>
   <nav id="mainNav" aria-label="Main navigation" hidden>
   <button data-t="home" class="on">Home</button>
-    <button data-t="overview" class="dashboard-nav">Dashboard</button>
-    <button data-t="products">Inventory</button>
-  <button data-t="sell">Record a sale</button>
-    <button data-t="reorder">Restock</button>
-  <button data-t="sales">Sales history</button>
+    <button data-t="overview" class="dashboard-nav" data-role="staff">Dashboard</button>
+    <button data-t="products" data-role="staff">Inventory</button>
+  <button data-t="sell" data-role="staff">Record a sale</button>
+    <button data-t="reorder" data-role="staff">Restock</button>
+  <button data-t="sales" data-role="staff">Sales history</button>
+  <button data-t="shop" data-role="customer">Shop</button>
+  <button data-t="orderHistory" data-role="customer">My orders</button>
+  <button data-t="orders" data-role="admin">Orders</button>
+  <button data-t="feedback">Feedback</button>
+  <button data-t="contact">Contact us</button>
+  <button data-t="messages" data-role="admin">Messages</button>
+  <button data-t="team" data-role="admin">Team</button>
+  <button data-t="suppliers" data-role="admin">Suppliers</button>
     <button data-t="about">About</button>
 </nav>
 </div>
@@ -213,28 +256,44 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
   <div class="footer-inner">
     <div class="footer-main">
       <div class="footer-about">
-        <div class="footer-brand">Smart Inventory</div>
-        <p class="footer-description">A simpler way to track products, record sales and keep your stock ready for what comes next.</p>
+        <div class="footer-brand"><span class="brand-mark">SI</span> Smart Inventory Demand Predictor</div>
+        <p class="footer-description">A simpler way to manage inventory, understand demand and keep products ready for what comes next.</p>
       </div>
       <div>
-        <h2 class="footer-title">Explore</h2>
+        <h2 class="footer-title">Quick links</h2>
         <div class="footer-links">
           <button class="footer-link" data-go="home">Home</button>
-          <button class="footer-link" data-go="about">About</button>
           <button class="footer-link" data-go="overview">Dashboard</button>
           <button class="footer-link" data-go="products">Inventory</button>
+          <button class="footer-link" data-go="orders">Orders</button>
+          <button class="footer-link" data-go="sell">Record a sale</button>
+          <button class="footer-link" data-go="sales">Sales history</button>
+          <button class="footer-link" data-go="feedback">Feedback</button>
+          <button class="footer-link" data-go="about">About us</button>
         </div>
       </div>
       <div>
-        <h2 class="footer-title">Inventory</h2>
+        <h2 class="footer-title">Contact information</h2>
         <div class="footer-links">
-          <button class="footer-link" data-go="sell">Record a sale</button>
-          <button class="footer-link" data-go="reorder">Restock suggestions</button>
-          <button class="footer-link" data-go="sales">Sales history</button>
+          <span>Email: <a id="footerEmail" href="mailto:demo@example.test">demo@example.test</a></span>
+          <span>Phone: <span id="footerPhone">+91 00000 00000 (demo)</span></span>
+          <span>Address: <span id="footerAddress">India (demo)</span></span>
+          <span>Hours: <span id="footerHours">Monday–Saturday, 9 AM–6 PM</span></span>
         </div>
       </div>
+      <div>
+        <h2 class="footer-title">Customer support</h2>
+        <div class="footer-links">
+          <button class="footer-link" data-go="contact">Contact us</button>
+          <button class="footer-link" data-go="feedback">Feedback</button>
+          <button class="footer-link" data-go="support">FAQs</button>
+          <button class="footer-link" data-go="support">Privacy policy</button>
+          <button class="footer-link" data-go="support">Terms &amp; conditions</button>
+        </div>
+        <div class="footer-social" aria-label="Social networks; project accounts are not configured"><span aria-label="Instagram">◎</span><span aria-label="Facebook">f</span><span aria-label="LinkedIn">in</span><small>Social accounts not configured</small></div>
+      </div>
     </div>
-    <div class="footer-bottom"><span>© 2026 Smart Inventory</span><span>Stock clarity for every day</span></div>
+    <div class="footer-bottom"><span>© 2026 Smart Inventory Demand Predictor. All Rights Reserved.</span><span>Stock clarity for every day</span></div>
   </div>
 </footer>
 <div id="toast" role="status"></div>
@@ -259,9 +318,10 @@ function productImage(product) {
 function productIdentity(product) {
   return `<span class="product-name">${productImage(product)}<span>${esc(product.name)}</span></span>`;
 }
-let tab = 'home', products = [], productsLoaded = false, authenticated = false, authMode = 'login';
+let tab = 'home', products = [], productsLoaded = false, authenticated = false, authMode = 'login', currentUser = null;
 let carouselTimer, renderVersion = 0, cacheVersion = 0;
 const apiCache = new Map(), pendingApi = new Map();
+const cart = new Map();
 
 function cachedApi(path) {
   if (apiCache.has(path)) return Promise.resolve(apiCache.get(path));
@@ -283,6 +343,16 @@ function invalidateApiCache() {
   pendingApi.clear();
 }
 
+function support() {
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer support</span><h2>Help and policies</h2><p>Demo information for this academic project. Replace policy text and contact details before any public deployment.</p></div></section>
+    <section class="panel"><h3>Frequently asked questions</h3>
+      <p><strong>How do I place an order?</strong><br>Register or log in as a customer, add available products to your cart, and submit checkout.</p>
+      <p><strong>Where can I find my receipt?</strong><br>Open My Orders and download a receipt for a completed checkout.</p>
+      <p><strong>How can I contact the team?</strong><br>Use the Contact Us form; messages are stored for administrator review.</p></section>
+    <section class="panel"><h3>Privacy policy (demo)</h3><p>This coursework demo stores account, order, feedback and contact details in its local H2 database. Do not enter sensitive personal data. Configure retention and privacy terms before real-world use.</p></section>
+    <section class="panel"><h3>Terms and conditions (demo)</h3><p>Product availability and order totals are validated by the application at checkout. This project is provided for educational evaluation and does not process payments.</p></section>`;
+}
+
 async function api(path, method = 'GET', body) {
   const res = await fetch('/api' + path, {method, headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
   const data = await res.json();
@@ -294,16 +364,55 @@ async function api(path, method = 'GET', body) {
       invalidateApiCache();
       render();
     }
+    async function downloadReport(type) {
+      const response = await fetch('/api/reports/' + encodeURIComponent(type));
+      if (!response.ok) {
+        let message = 'Could not download report';
+        try { message = (await response.json()).error || message; } catch (_) {}
+        throw new Error(message);
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || `${type}-report.csv`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    }
+    async function downloadReceipt(orderNumber) {
+      const response = await fetch('/api/orders/' + encodeURIComponent(orderNumber) + '/receipt');
+      if (!response.ok) {
+        let message = 'Could not download receipt';
+        try { message = (await response.json()).error || message; } catch (_) {}
+        throw new Error(message);
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || `${orderNumber}.pdf`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    }
     throw error;
   }
   return data;
 }
-function setAuthenticated(email) {
-  authenticated = Boolean(email);
+function setAuthenticated(user) {
+  currentUser = user;
+  authenticated = Boolean(user);
   $('#mainNav').hidden = !authenticated;
   $('#siteFooter').hidden = !authenticated;
   $('#authActions').hidden = !authenticated;
-  $('#accountEmail').textContent = email || '';
+  $('#accountEmail').textContent = user ? `${user.email} · ${user.role.toLowerCase()}` : '';
+  document.querySelectorAll('#mainNav [data-role="staff"]').forEach(button => {
+    button.hidden = user && user.role === 'CUSTOMER';
+  });
+  document.querySelectorAll('#mainNav [data-role="admin"]').forEach(button => {
+    button.hidden = !user || user.role !== 'ADMIN';
+  });
+  document.querySelectorAll('#mainNav [data-role="customer"]').forEach(button => {
+    button.hidden = !user || user.role !== 'CUSTOMER';
+  });
 }
 function toast(msg, err) {
   const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
@@ -346,7 +455,8 @@ function render() {
     return;
   }
   try {
-    const page = ({home, about, overview, products: viewProducts, sell, reorder, sales}[tab] || home)();
+    if (currentUser.role === 'CUSTOMER' && !['home', 'about', 'shop', 'orderHistory', 'feedback', 'contact', 'support'].includes(tab)) tab = 'home';
+    const page = ({home, about, overview, products: viewProducts, sell, reorder, sales, team, suppliers, shop, orderHistory, orders, feedback, contact, messages, support}[tab] || home)();
     if (page && typeof page.catch === 'function') page.catch(e => {
       if (version === renderVersion) toast(e.message, true);
     });
@@ -358,7 +468,7 @@ function authScreen() {
   $('#view').innerHTML = `<section class="auth-page"><div class="auth-card">
     <span class="eyebrow">Smart Inventory</span>
     <h1>${signup ? 'Create your account' : 'Welcome back'}</h1>
-    <p>${signup ? 'Sign up to access the inventory workspace.' : 'Log in to continue to your inventory workspace.'}</p>
+    <p>${signup ? 'Create a customer account to get started.' : 'Log in to continue to your inventory workspace.'}</p>
     <form id="authForm">
       <div class="auth-field"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" maxlength="254" required></div>
       <div class="auth-field"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="${signup ? 8 : 1}" maxlength="128" required></div>
@@ -376,7 +486,7 @@ function authScreen() {
     const password = $('#authPassword').value;
     try {
       const user = await api(signup ? '/auth/signup' : '/auth/login', 'POST', {email, password});
-      setAuthenticated(user.email);
+      setAuthenticated(user);
       invalidateApiCache();
       await loadInventory();
     } catch (e) { toast(e.message, true); }
@@ -393,6 +503,7 @@ async function loadInventory() {
 }
 
 function preloadNavigationData() {
+  if (!currentUser || currentUser.role === 'CUSTOMER') return;
   const paths = ['/report', '/suggestions', '/requests', '/sales'];
   void Promise.allSettled(paths.map(path => cachedApi(path))).then(results => {
     results.forEach((result, index) => {
@@ -403,7 +514,7 @@ function preloadNavigationData() {
 async function initialize() {
   try {
     const user = await api('/auth/me');
-    setAuthenticated(user.email);
+    setAuthenticated(user);
     await loadInventory();
   } catch (e) {
     if (e.status !== 401) toast(e.message, true);
@@ -412,24 +523,42 @@ async function initialize() {
   }
 }
 
-function home() {
+async function home() {
+  const isCustomer = currentUser.role === 'CUSTOMER';
   const lowCount = products.filter(p => p.quantity <= p.reorderLevel).length;
   const totalStock = products.reduce((sum, p) => sum + p.quantity, 0);
-  $('#view').innerHTML = `<section class="hero">
+  const categoryCounts = new Map();
+  products.forEach(product => {
+    const category = product.category && product.category.trim() ? product.category.trim() : 'Uncategorised';
+    categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
+  });
+  const categories = [...categoryCounts.entries()].slice(0, 4);
+  const spotlightProducts = products.filter(product => product.quantity > 0).slice(0, 3);
+  const quotes = [
+    'A clear shelf begins with a clear signal.',
+    'The right stock, at the right moment, is a promise kept.',
+    'Every sale teaches you what to keep ready next.',
+    'Small checks today make tomorrow feel lighter.',
+    'Less guesswork on the shelf. More room for what comes next.'
+  ];
+  let quoteIndex = Math.floor(Date.now() / 86400000) % quotes.length;
+  const [featuredFeedback, contactConfig] = await Promise.all([cachedApi('/feedback/featured'), cachedApi('/config')]);
+  $('#view').innerHTML = `<section class="hero home-hero">
     <div class="hero-copy">
-      <span class="eyebrow">Smart Inventory</span>
-      <h2>Stock clarity,<br>every day.</h2>
-      <p>Manage products, record sales and stay ahead of restocking with clear, simple inventory insights.</p>
+      <span class="eyebrow">${isCustomer ? 'A thoughtful way to shop' : 'Your stockroom, in sync'}</span>
+      <h2>${isCustomer ? 'Good finds.<br>Ready when you are.' : 'Make room for<br>better decisions.'}</h2>
+      <p>${isCustomer ? 'Explore useful everyday essentials, find something you love, and keep your order details close.' : 'See what is on hand, notice what is moving, and plan the next step with confidence.'}</p>
+      ${isCustomer ? `<div class="hero-actions"><button class="btn" id="homeShop">Explore the shop</button><button class="btn alt" id="homeOrders">My orders</button></div>` : `
       <div class="hero-actions">
-        <button class="btn" id="homeProducts">View products</button>
-        <button class="btn alt" id="homeOverview">Open overview</button>
-      </div>
+        <button class="btn" id="homeProducts">Browse catalog</button>
+        <button class="btn alt" id="homeOverview">Open dashboard</button>
+      </div>`}
     </div>
-    <div class="carousel" aria-label="Inventory highlights">
+    <div class="carousel" aria-label="A few ways to stay ready">
       <div class="carousel-slides">
-        <div class="carousel-slide active"><div class="slide-card one"><span class="slide-art">${productImage({name:'Notebook',category:'Stationery'})}</span><span class="eyebrow">Today's stock</span><strong>Know what is in</strong></div></div>
-        <div class="carousel-slide"><div class="slide-card two"><span class="slide-art">${productImage({name:'Wireless Mouse',category:'Electronics'})}</span><span class="eyebrow">Sales</span><strong>Turn activity into insight</strong></div></div>
-        <div class="carousel-slide"><div class="slide-card three"><span class="slide-art">${productImage({name:'Java Programming Book',category:'Books'})}</span><span class="eyebrow">Restock</span><strong>Stay ahead of demand</strong></div></div>
+        <div class="carousel-slide active"><div class="slide-card one"><span class="slide-art">${productImage({name:'Notebook',category:'Stationery'})}</span><span class="eyebrow">01 · Get organised</span><strong>Know what is in</strong></div></div>
+        <div class="carousel-slide"><div class="slide-card two"><span class="slide-art">${productImage({name:'Wireless Mouse',category:'Electronics'})}</span><span class="eyebrow">02 · Notice the rhythm</span><strong>See what is moving</strong></div></div>
+        <div class="carousel-slide"><div class="slide-card three"><span class="slide-art">${productImage({name:'Java Programming Book',category:'Books'})}</span><span class="eyebrow">03 · Be ready</span><strong>Plan what comes next</strong></div></div>
       </div>
       <div class="carousel-dots">
         <button class="carousel-dot active" aria-label="Slide 1"></button>
@@ -438,18 +567,58 @@ function home() {
       </div>
     </div>
   </section>
-  <div class="feature-grid">
+  <section class="home-quote" aria-label="A rotating original inventory quote">
+    <div><span class="home-quote-label">A note from the stockroom</span><blockquote id="homeQuote" aria-live="polite">${quotes[quoteIndex]}</blockquote><small id="homeQuoteCount">Original thought · ${quoteIndex + 1} of ${quotes.length}</small></div>
+    <div class="home-quote-actions"><button class="btn alt sm" id="homeQuoteBack" aria-label="Previous quote">Back</button><button class="btn sm" id="homeQuoteNext">Another thought</button></div>
+  </section>
+  ${isCustomer ? `<section class="launch-grid" aria-label="Customer shortcuts">
+    <button class="launch-card" data-go="shop"><span class="launch-icon">✳</span><strong>Explore the shop</strong><span>Browse available products and find your next useful thing.</span></button>
+    <button class="launch-card" data-go="orderHistory"><span class="launch-icon">▤</span><strong>Keep up with an order</strong><span>Review order status and download a receipt.</span></button>
+    <button class="launch-card" data-go="feedback"><span class="launch-icon">♡</span><strong>Share a thought</strong><span>Tell us what went well or where we can improve.</span></button>
+  </section>` : `<div class="feature-grid">
     <div class="feature"><b>${products.length} products</b><span>Currently tracked in inventory</span></div>
     <div class="feature"><b>${totalStock} units</b><span>Total stock available now</span></div>
     <div class="feature"><b>${lowCount} alerts</b><span>Low or out-of-stock items</span></div>
-  </div>`;
-  $('#view').insertAdjacentHTML('beforeend', `<section class="launch-grid" aria-label="Quick actions">
+  </div>
+  <section class="launch-grid" aria-label="Quick actions">
     <button class="launch-card" data-go="overview"><span class="launch-icon">▦</span><strong>Open dashboard</strong><span>See stock health, performance and category insights.</span></button>
     <button class="launch-card" data-go="products"><span class="launch-icon">▤</span><strong>Manage inventory</strong><span>Search products, update quantities or add new items.</span></button>
     <button class="launch-card" data-go="reorder"><span class="launch-icon">↗</span><strong>Plan a restock</strong><span>Review demand-based suggestions and pending requests.</span></button>
-  </section>`);
-  $('#homeProducts').onclick = () => goTab('products');
-  $('#homeOverview').onclick = () => goTab('overview');
+  </section>`}
+  <section>
+    <div class="home-section-heading"><div><span class="eyebrow">Find your corner</span><h2>Browse by category</h2></div><button class="btn alt" data-go="${isCustomer ? 'shop' : 'products'}">See all products</button></div>
+    <div class="home-category-grid">${categories.length ? categories.map(([category, count], index) => `<button class="home-category" data-go="${isCustomer ? 'shop' : 'products'}"><span class="home-category-icon">0${index + 1}</span><strong>${esc(category)}</strong><span>${count} ${count === 1 ? 'product' : 'products'} in the collection</span></button>`).join('') : '<div class="empty-state">Categories will appear when products are added to the catalog.</div>'}</div>
+  </section>
+  <section>
+    <div class="home-section-heading"><div><span class="eyebrow">${isCustomer ? 'A few good picks' : 'On the shelves'}</span><h2>${isCustomer ? 'Ready to explore' : 'In stock right now'}</h2></div></div>
+    <div class="home-product-grid">${spotlightProducts.length ? spotlightProducts.map(product => `<button class="home-product-card" data-go="${isCustomer ? 'shop' : 'products'}">${productImage(product)}<span class="home-product-copy"><strong>${esc(product.name)}</strong><span>${esc(product.category || 'Everyday essentials')}</span><span>${money(product.price)} · ${product.quantity} in stock</span></span></button>`).join('') : '<div class="empty-state">No in-stock products to feature just yet.</div>'}</div>
+  </section>`;
+  $('#footerEmail').textContent = contactConfig.email;
+  $('#footerEmail').href = `mailto:${encodeURIComponent(contactConfig.email)}`;
+  $('#footerPhone').textContent = contactConfig.phone;
+  $('#footerAddress').textContent = contactConfig.address;
+  $('#footerHours').textContent = contactConfig.hours;
+  $('#view').insertAdjacentHTML('beforeend', `<section class="about-section"><div class="about-copy"><span class="eyebrow">About the project</span><h2>Smarter inventory decisions.</h2><p>Smart Inventory Demand Predictor tracks products and sales, estimates demand from recent activity, and helps teams plan replenishment before stock runs low.</p></div><div class="about-points"><div class="about-point"><b>Inventory management</b><span>Maintain accurate product and supplier records.</span></div><div class="about-point"><b>Demand prediction</b><span>Use recent sales and lead times to guide restocking.</span></div><div class="about-point"><b>Sales tracking</b><span>Track transactions, orders, and revenue.</span></div><div class="about-point"><b>Automatic restock suggestions</b><span>See when products need replenishment.</span></div></div></section>
+  <section class="panel"><span class="eyebrow">How it works</span><h2>From products to replenishment</h2><div class="feature-grid"><div class="feature"><b>1. Add products</b><span>Set prices, categories, and opening stock.</span></div><div class="feature"><b>2. Record sales</b><span>Inventory updates as demand is recorded.</span></div><div class="feature"><b>3. Analyse and predict</b><span>Review sales history and rule-based demand estimates.</span></div><div class="feature"><b>4. Restock inventory</b><span>Use suggested order quantities to plan replenishment.</span></div></div></section>
+  <section class="panel"><span class="eyebrow">Customer feedback</span><h2>What customers say</h2>
+    ${featuredFeedback.length ? `<div class="feature-grid">${featuredFeedback.slice(0, 3).map(item => `<article class="feature"><b>${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)}</b><p>${esc(item.message)}</p><span>${esc(item.customerName)} · ${esc(item.category)}</span></article>`).join('')}</div>` : '<div class="empty-state">Customer reviews will appear here after feedback is shared.</div>'}
+  </section><section class="panel"><span class="eyebrow">Contact</span><h2>Need help?</h2><p>Email <a href="mailto:${esc(contactConfig.email)}">${esc(contactConfig.email)}</a> · Phone ${esc(contactConfig.phone)} · ${esc(contactConfig.address)}</p><p>Working hours: ${esc(contactConfig.hours)}.</p><button class="btn alt" data-go="contact">Contact us</button></section>`);
+  if (!isCustomer) {
+    $('#homeProducts').onclick = () => goTab('products');
+    $('#homeOverview').onclick = () => goTab('overview');
+  } else {
+    $('#homeShop').onclick = () => goTab('shop');
+    $('#homeOrders').onclick = () => goTab('orderHistory');
+  }
+  const quoteText = $('#homeQuote');
+  const quoteCount = $('#homeQuoteCount');
+  const changeQuote = step => {
+    quoteIndex = (quoteIndex + step + quotes.length) % quotes.length;
+    quoteText.textContent = quotes[quoteIndex];
+    quoteCount.textContent = `Original thought · ${quoteIndex + 1} of ${quotes.length}`;
+  };
+  $('#homeQuoteBack').onclick = () => changeQuote(-1);
+  $('#homeQuoteNext').onclick = () => changeQuote(1);
   const slides = [...document.querySelectorAll('.carousel-slide')];
   const dots = [...document.querySelectorAll('.carousel-dot')];
   let current = 0;
@@ -486,7 +655,23 @@ function about() {
   </section>`;
 }
 
+async function team() {
+  const accounts = await cachedApi('/admin/staff');
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Administrator</span><h2>Staff accounts</h2><p>Create staff logins without exposing credentials in the interface.</p></div></section>
+    <section class="panel form-card"><h3>Add a staff account</h3><form id="staffForm">
+      <div class="row"><input id="staffEmail" type="email" placeholder="Email address" maxlength="254" required>
+      <input id="staffPassword" type="password" placeholder="Temporary password (8+ characters)" minlength="8" maxlength="128" required>
+      <button class="btn" type="submit">Create staff login</button></div></form></section>
+    <section class="panel table-panel"><h3>Administrators and staff</h3><div class="wrap">${accounts.length ? `<table><thead><tr><th>Email</th><th>Role</th></tr></thead><tbody>${accounts.map(account => `<tr><td>${esc(account.email)}</td><td>${esc(account.role)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No staff accounts found.</div>'}</div></section>`;
+  $('#staffForm').onsubmit = event => {
+    event.preventDefault();
+    act(() => api('/admin/staff', 'POST', {email: $('#staffEmail').value, password: $('#staffPassword').value}), 'Staff account created');
+  };
+}
+
 function goTab(name) {
+  if (currentUser && currentUser.role === 'CUSTOMER' && name === 'orders') name = 'orderHistory';
+  if (currentUser && currentUser.role === 'STAFF' && name === 'orders') name = 'sales';
   tab = name;
   document.querySelectorAll('nav button').forEach(b => {
     const active = b.dataset.t === name;
@@ -526,9 +711,11 @@ async function overview() {
   </section>
   <div class="stats">
     <div class="stat"><b>${r.totalProducts}</b><span>Products</span></div>
+    <div class="stat"><b>${r.totalStock}</b><span>Stock quantity</span></div>
     <div class="stat"><b>${money(r.stockValue)}</b><span>Stock value</span></div>
     <div class="stat"><b>${r.lowStock}</b><span>Items low or out of stock</span></div>
     <div class="stat"><b>${money(r.revenue)}</b><span>Total revenue (${r.unitsSold} units)</span></div>
+    <div class="stat"><b>${r.totalOrders}</b><span>Total orders</span></div>
   </div>
   <section class="panel">
     <div class="page-heading"><div><span class="eyebrow">Stock health</span><h2>Know where to focus</h2><p>A quick status check across your current catalog.</p></div>
@@ -548,16 +735,25 @@ async function overview() {
     <div class="page-actions" style="margin-top:18px"><button class="btn alt" data-go="products">Browse inventory</button></div>
     </section>
   </div>`;
+  if (currentUser.role === 'ADMIN') {
+    $('#view').insertAdjacentHTML('beforeend', `<section class="panel"><span class="eyebrow">Reports</span><h2>Download CSV reports</h2><div class="page-actions">
+      <button class="btn alt" data-report="inventory">Inventory</button><button class="btn alt" data-report="sales">Sales</button><button class="btn alt" data-report="orders">Orders</button><button class="btn alt" data-report="suppliers">Suppliers</button>
+    </div></section>`);
+    document.querySelectorAll('[data-report]').forEach(button => button.onclick = () =>
+      act(() => downloadReport(button.dataset.report), 'Report downloaded'));
+  }
 }
 
-let q = '', sort = '';
+let q = '', sort = '', categoryFilter = '';
 function viewProducts() {
+  const categories = [...new Set(products.map(product => product.category).filter(Boolean))].sort();
   $('#view').innerHTML = `<section class="page-heading">
     <div><span class="eyebrow">Inventory</span><h2>Your product catalog</h2><p>Search your stock, update quantities and keep product details in one place.</p></div>
     <div class="page-actions"><button class="btn alt" data-go="overview">Back to dashboard</button></div>
   </section>
   <div class="panel"><div class="row">
     <input id="q" placeholder="Search name or category" value="${esc(q)}">
+    <select id="categoryFilter"><option value="">All categories</option>${categories.map(category => `<option value="${esc(category)}">${esc(category)}</option>`).join('')}</select>
     <select id="sort"><option value="">Sort: newest last</option><option value="name">Name</option><option value="quantity">Quantity</option><option value="price">Price</option></select>
   </div><div class="wrap table-panel" id="plist"></div></div>
   <div class="panel form-card"><span class="eyebrow">Expand your catalog</span><h3>Add a product</h3>
@@ -570,15 +766,38 @@ function viewProducts() {
     <button class="btn" id="add">Add product</button>
   </div></div>`;
   $('#sort').value = sort;
+  $('#categoryFilter').value = categoryFilter;
   const load = () => {
     const query = q.trim().toLowerCase();
-    const list = products.filter(p => !query || p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query));
+    const list = products.filter(p => (!query || p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query))
+      && (!categoryFilter || p.category === categoryFilter));
     if (sort === 'name') list.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
     else if (sort === 'quantity') list.sort((a, b) => a.quantity - b.quantity);
     else if (sort === 'price') list.sort((a, b) => a.price - b.price);
     $('#plist').innerHTML = list.length ? `<table><tr><th>Name</th><th>Category</th><th>Type</th><th>Price</th><th>Stock</th><th>Reorder at</th><th></th></tr>
     ${list.map(p => `<tr><td>${productIdentity(p)}</td><td>${esc(p.category)}</td><td>${p.type.toLowerCase()}</td><td>${money(p.price)}</td><td>${p.quantity}</td><td>${p.reorderLevel}</td>
-    <td><button class="btn sm alt" data-in="${p.id}">Add stock</button> <button class="btn sm del" data-del="${p.id}">Delete</button></td></tr>`).join('')}</table>` : '<div class="empty">No products match. Clear the search or add a product below.</div>';
+    <td><button class="btn sm alt" data-details="${p.id}">Details</button> <button class="btn sm alt" data-edit="${p.id}">Edit</button> <button class="btn sm alt" data-in="${p.id}">Add stock</button> <button class="btn sm del" data-del="${p.id}">Delete</button></td></tr>`).join('')}</table>` : '<div class="empty">No products match. Clear the search or add a product below.</div>';
+    document.querySelectorAll('[data-details]').forEach(b => b.onclick = () => {
+      const p = products.find(item => item.id === +b.dataset.details);
+      if (p) toast(`${p.name} · ${p.category} · ${money(p.price)} · ${p.quantity} in stock · reorder at ${p.reorderLevel}`);
+    });
+    document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+      const p = products.find(item => item.id === +b.dataset.edit);
+      if (!p) return;
+      const name = prompt('Product name', p.name);
+      if (name === null) return;
+      const category = prompt('Category', p.category);
+      if (category === null) return;
+      const price = prompt('Unit price', p.price);
+      if (price === null) return;
+      const quantity = prompt('Stock quantity', p.quantity);
+      if (quantity === null) return;
+      const reorderLevel = prompt('Reorder level', p.reorderLevel);
+      if (reorderLevel === null) return;
+      act(() => api(`/products/${p.id}`, 'PUT', {
+        name, category, type: p.type, price: Number(price), quantity: Number(quantity), reorderLevel: Number(reorderLevel)
+      }), 'Product updated');
+    });
     document.querySelectorAll('[data-in]').forEach(b => b.onclick = () => {
       const n = parseInt(prompt('How many units arrived?', '10'));
       if (n > 0) act(() => api(`/products/${b.dataset.in}/stock`, 'POST', {quantity: n}), 'Stock added');
@@ -588,11 +807,252 @@ function viewProducts() {
     });
   };
   $('#q').oninput = e => { q = e.target.value; load(); };
+  $('#categoryFilter').onchange = e => { categoryFilter = e.target.value; load(); };
   $('#sort').onchange = e => { sort = e.target.value; load(); };
   $('#add').onclick = () => act(() => api('/products', 'POST', {
     name: $('#n').value, category: $('#c').value, type: $('#t').value,
     price: parseFloat($('#p').value) || 0, quantity: parseInt($('#qt').value) || 0, reorderLevel: parseInt($('#rl').value) || 0}), 'Product added');
   load();
+}
+
+async function suppliers() {
+  const list = await cachedApi('/suppliers');
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Administration</span><h2>Supplier management</h2><p>Keep supplier contact details and supplied products up to date.</p></div></section>
+    <section class="panel form-card"><h3 id="supplierFormTitle">Add supplier</h3><form id="supplierForm">
+      <div class="row"><input id="supplierName" placeholder="Supplier name" required maxlength="120"><input id="supplierEmail" type="email" placeholder="Email" maxlength="254">
+      <input id="supplierPhone" placeholder="Phone number" maxlength="40"></div>
+      <div class="row"><input id="supplierAddress" placeholder="Address" maxlength="500"><input id="supplierProducts" placeholder="Products supplied" maxlength="1000">
+      <button class="btn" type="submit">Save supplier</button><button class="btn alt" id="cancelSupplierEdit" type="button" hidden>Cancel edit</button></div>
+    </form></section>
+    <section class="panel"><div class="row"><input id="supplierSearch" placeholder="Search supplier"></div><div class="wrap" id="supplierList"></div></section>`;
+  let editingId = null;
+  const renderSuppliers = rows => {
+    $('#supplierList').innerHTML = rows.length ? `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Products supplied</th><th>Address</th><th></th></tr></thead><tbody>
+      ${rows.map(supplier => `<tr><td>${esc(supplier.name)}</td><td>${esc(supplier.email)}</td><td>${esc(supplier.phone)}</td><td>${esc(supplier.productsSupplied)}</td><td>${esc(supplier.address)}</td>
+      <td><button class="btn sm alt" data-supplier-edit="${supplier.id}">Edit</button> <button class="btn sm del" data-supplier-delete="${supplier.id}">Delete</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No suppliers found.</div>';
+    rows.forEach(supplier => {
+      const edit = document.querySelector(`[data-supplier-edit="${supplier.id}"]`);
+      edit.onclick = () => {
+        editingId = supplier.id;
+        $('#supplierName').value = supplier.name;
+        $('#supplierEmail').value = supplier.email;
+        $('#supplierPhone').value = supplier.phone;
+        $('#supplierAddress').value = supplier.address;
+        $('#supplierProducts').value = supplier.productsSupplied;
+        $('#supplierFormTitle').textContent = 'Edit supplier';
+        $('#cancelSupplierEdit').hidden = false;
+      };
+      document.querySelector(`[data-supplier-delete="${supplier.id}"]`).onclick = () => {
+        if (confirm(`Delete supplier ${supplier.name}?`)) act(() => api(`/suppliers/${supplier.id}`, 'DELETE'), 'Supplier deleted');
+      };
+    });
+  };
+  renderSuppliers(list);
+  $('#supplierSearch').oninput = async event => renderSuppliers(await cachedApi('/suppliers?q=' + encodeURIComponent(event.target.value)));
+  $('#cancelSupplierEdit').onclick = () => { editingId = null; $('#supplierForm').reset(); $('#supplierFormTitle').textContent = 'Add supplier'; $('#cancelSupplierEdit').hidden = true; };
+  $('#supplierForm').onsubmit = event => {
+    event.preventDefault();
+    const supplier = {name: $('#supplierName').value, email: $('#supplierEmail').value, phone: $('#supplierPhone').value,
+      address: $('#supplierAddress').value, productsSupplied: $('#supplierProducts').value};
+    act(() => api(editingId ? `/suppliers/${editingId}` : '/suppliers', editingId ? 'PUT' : 'POST', supplier), 'Supplier saved');
+  };
+}
+
+function shop() {
+  const available = products.filter(product => product.quantity > 0);
+  const subtotal = [...cart.entries()].reduce((sum, [id, quantity]) => {
+    const product = products.find(item => item.id === id);
+    return sum + (product ? product.price * quantity : 0);
+  }, 0);
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer store</span><h2>Shop products</h2><p>Add items to your cart. Stock is checked again securely when you place the order.</p></div></section>
+    <section class="panel table-panel"><div class="wrap">${available.length ? `<table><thead><tr><th>Product</th><th>Category</th><th>Available</th><th>Unit price</th><th>Quantity</th><th></th></tr></thead><tbody>
+      ${available.map(product => `<tr><td>${productIdentity(product)}</td><td>${esc(product.category)}</td><td>${product.quantity}</td><td>${money(product.price)}</td>
+      <td><input data-cart-qty="${product.id}" type="number" min="1" max="${product.quantity}" value="${cart.get(product.id) || 1}" aria-label="Quantity for ${esc(product.name)}" style="width:82px"></td>
+      <td><button class="btn sm" data-cart-add="${product.id}">Add to cart</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No products are currently available.</div>'}</div></section>
+    <section class="panel form-card"><h3>Your cart</h3>${cart.size ? [...cart.entries()].map(([id, quantity]) => {
+      const product = products.find(item => item.id === id);
+      return product ? `<div class="row"><span style="flex:1">${esc(product.name)} × ${quantity} · ${money(product.price * quantity)}</span><button class="btn sm alt" data-cart-dec="${id}">−</button><button class="btn sm alt" data-cart-inc="${id}">+</button><button class="btn sm del" data-cart-remove="${id}">Remove</button></div>` : '';
+    }).join('') : '<p>Your cart is empty.</p>'}
+      <div class="sale-preview"><span>Subtotal and total</span><strong>${money(subtotal)}</strong></div>
+      <form id="checkoutForm"><div class="row"><input id="checkoutName" placeholder="Customer name" required maxlength="120">
+      <button class="btn" type="submit" ${cart.size ? '' : 'disabled'}>Place order</button></div></form></section>`;
+  document.querySelectorAll('[data-cart-add]').forEach(button => button.onclick = () => {
+    const product = products.find(item => item.id === +button.dataset.cartAdd);
+    const quantity = +document.querySelector(`[data-cart-qty="${button.dataset.cartAdd}"]`).value;
+    if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > product.quantity) {
+      toast('Choose a quantity within available stock.', true);
+      return;
+    }
+    cart.set(product.id, Math.min(product.quantity, (cart.get(product.id) || 0) + quantity));
+    render();
+  });
+  document.querySelectorAll('[data-cart-inc]').forEach(button => button.onclick = () => {
+    const product = products.find(item => item.id === +button.dataset.cartInc);
+    if (product && (cart.get(product.id) || 0) < product.quantity) cart.set(product.id, cart.get(product.id) + 1);
+    else toast('Requested quantity exceeds available stock.', true);
+    render();
+  });
+  document.querySelectorAll('[data-cart-dec]').forEach(button => button.onclick = () => {
+    const id = +button.dataset.cartDec, quantity = (cart.get(id) || 0) - 1;
+    if (quantity > 0) cart.set(id, quantity); else cart.delete(id);
+    render();
+  });
+  document.querySelectorAll('[data-cart-remove]').forEach(button => button.onclick = () => {
+    cart.delete(+button.dataset.cartRemove);
+    render();
+  });
+  $('#checkoutForm').onsubmit = async event => {
+    event.preventDefault();
+    try {
+      const result = await api('/orders', 'POST', {
+        customerName: $('#checkoutName').value,
+        items: [...cart.entries()].map(([productId, quantity]) => ({productId, quantity}))
+      });
+      cart.clear();
+      invalidateApiCache();
+      products = await cachedApi('/products');
+      productsLoaded = true;
+      toast(`Order ${result.orderNumber} placed. Receipt ${result.invoiceNumber} is ready.`);
+      goTab('orderHistory');
+    } catch (error) { toast(error.message, true); }
+  };
+}
+
+async function orderHistory() {
+  $('#view').innerHTML = '<div class="empty-state">Loading your orders…</div>';
+  const list = await cachedApi('/orders');
+  if (tab !== 'orderHistory') return;
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer account</span><h2>Order history</h2><p>Review your purchases and download their receipts.</p></div><div class="page-actions"><button class="btn" data-go="shop">Continue shopping</button></div></section>
+    <section class="panel table-panel wrap">${list.length ? `<table><thead><tr><th>Order ID</th><th>Date</th><th>Products and quantity</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>
+      ${list.map(order => `<tr><td>${esc(order.orderNumber)}</td><td>${esc(order.createdAt)}</td>
+      <td>${order.items.map(item => `${esc(item.productName)} × ${item.quantity}`).join('<br>')}</td><td>${money(order.total)}</td><td>${esc(order.status)}</td>
+      <td><button class="btn sm alt" data-order-details="${esc(order.orderNumber)}">Details</button> <button class="btn sm" data-order-receipt="${esc(order.orderNumber)}">Download receipt</button></td></tr>`).join('')}</tbody></table>` : `<div class="empty-state">You have not placed any orders yet. Your real orders and receipts will appear here after checkout.</div>
+      <section class="sample-history"><div class="sample-history-head"><h3>Example order history</h3><span class="tag LOW">Preview only</span></div>
+        <p class="sample-history-note">Illustrative examples only — these orders were not placed or saved.</p>
+        <div class="wrap"><table><thead><tr><th>Example order</th><th>Date</th><th>Products</th><th>Total</th><th>Example status</th></tr></thead><tbody>
+          <tr><td>DEMO-ORDER-01</td><td>Example date</td><td>Notebook × 2</td><td>${money(120)}</td><td>Delivered</td></tr>
+          <tr><td>DEMO-ORDER-02</td><td>Example date</td><td>Blue Pen × 3, Pencil × 2</td><td>${money(40)}</td><td>Processing</td></tr>
+        </tbody></table></div></section>`}</section>`;
+  list.forEach(order => {
+    document.querySelector(`[data-order-details="${order.orderNumber}"]`).onclick = () => {
+      alert(`${order.orderNumber}\n${order.items.map(item => `${item.productName} × ${item.quantity} @ ${money(item.unitPrice)}`).join('\n')}\nTotal: ${money(order.total)}\nStatus: ${order.status}`);
+    };
+    document.querySelector(`[data-order-receipt="${order.orderNumber}"]`).onclick = () =>
+      act(() => downloadReceipt(order.orderNumber), 'Receipt downloaded');
+  });
+}
+
+async function orders() {
+  const load = async () => {
+    const params = new URLSearchParams({
+      orderId: $('#adminOrderSearch').value, from: $('#adminOrderFrom').value,
+      to: $('#adminOrderTo').value, status: $('#adminOrderStatus').value
+    });
+    const list = await cachedApi('/orders?' + params);
+    if (tab !== 'orders') return;
+    const pending = list.filter(order => order.status === 'Pending').length;
+    const processing = list.filter(order => ['Confirmed', 'Processing'].includes(order.status)).length;
+    const total = list.reduce((sum, order) => sum + order.total, 0);
+    $('#adminOrderSummary').innerHTML = `<div class="stats">
+      <div class="stat"><b>${list.length}</b><span>Matching orders</span></div>
+      <div class="stat"><b>${pending}</b><span>Awaiting confirmation</span></div>
+      <div class="stat"><b>${processing}</b><span>In progress</span></div>
+      <div class="stat"><b>${money(total)}</b><span>Order value shown</span></div>
+    </div>`;
+    $('#adminOrdersList').innerHTML = list.length ? `<table><thead><tr><th>Order ID</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+      ${list.map(order => `<tr><td>${esc(order.orderNumber)}</td><td>${esc(order.createdAt)}</td><td>${esc(order.customerName)}<br>${esc(order.customerEmail)}</td>
+      <td>${order.items.map(item => `${esc(item.productName)} × ${item.quantity}`).join('<br>')}</td><td>${money(order.total)}</td>
+      <td><select data-order-status="${esc(order.orderNumber)}">${['Pending','Confirmed','Processing','Completed','Cancelled'].map(status => `<option ${status === order.status ? 'selected' : ''}>${status}</option>`).join('')}</select></td>
+      <td><button class="btn sm alt" data-admin-order-details="${esc(order.orderNumber)}">Details</button> <button class="btn sm" data-admin-order-receipt="${esc(order.orderNumber)}">Receipt</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No orders match these filters. Orders appear here after checkout. Try clearing filters or check inventory while you wait.</div>';
+    list.forEach(order => {
+      document.querySelector(`[data-order-status="${order.orderNumber}"]`).onchange = event => {
+        act(() => api(`/orders/${encodeURIComponent(order.orderNumber)}/status`, 'PUT', {status: event.target.value}), 'Order status updated');
+      };
+      document.querySelector(`[data-admin-order-details="${order.orderNumber}"]`).onclick = () =>
+        alert(`${order.orderNumber}\nCustomer: ${order.customerName} · ${order.customerEmail}\n${order.items.map(item => `${item.productName} × ${item.quantity} @ ${money(item.unitPrice)}`).join('\n')}\nTotal: ${money(order.total)}\nStatus: ${order.status}`);
+      document.querySelector(`[data-admin-order-receipt="${order.orderNumber}"]`).onclick = () =>
+        act(() => downloadReceipt(order.orderNumber), 'Receipt downloaded');
+    });
+  };
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Administrator</span><h2>Order management</h2><p>Search orders, review customers, and update fulfillment status.</p></div></section>
+    <section class="panel"><div class="row"><input id="adminOrderSearch" placeholder="Search order ID"><input id="adminOrderFrom" type="date" aria-label="From date">
+    <input id="adminOrderTo" type="date" aria-label="To date"><select id="adminOrderStatus"><option value="">All statuses</option>${['Pending','Confirmed','Processing','Completed','Cancelled'].map(status => `<option>${status}</option>`).join('')}</select>
+    <button class="btn alt" id="filterOrders">Filter</button></div><div id="adminOrderSummary"></div><div id="adminOrdersList" class="wrap"></div></section>`;
+  $('#filterOrders').onclick = load;
+  await load();
+}
+
+async function feedback() {
+  if (currentUser.role === 'ADMIN') {
+    return manageFeedback();
+  }
+  const version = renderVersion;
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer care</span><h2>Share your feedback</h2><p>Your feedback helps us improve the Smart Inventory Store.</p></div></section>
+    <section class="panel form-card"><form id="feedbackForm">
+      <div class="row"><input id="feedbackName" placeholder="Customer name" maxlength="120" required>
+      <input id="feedbackEmail" type="email" placeholder="Email address" maxlength="254" value="${esc(currentUser.email)}" required>
+      <input id="feedbackOrder" placeholder="Order ID (optional)" maxlength="40"></div>
+      <div class="row"><select id="feedbackRating" required><option value="">Rating (1–5)</option>${[5,4,3,2,1].map(rating => `<option value="${rating}">${rating} star${rating > 1 ? 's' : ''}</option>`).join('')}</select>
+      <select id="feedbackCategory" required><option value="">Choose category</option>${['Product quality','Ordering','Delivery','Support','Other'].map(category => `<option>${category}</option>`).join('')}</select></div>
+      <div class="auth-field"><label for="feedbackMessage">Feedback message</label><textarea id="feedbackMessage" maxlength="2000" required rows="5"></textarea></div>
+      <p class="empty">Helpful topics: product quality, ordering, delivery, or support. Please do not include sensitive information.</p>
+      <button class="btn" type="submit">Submit feedback</button></form></section>
+    <section id="customerVoices"></section>`;
+  $('#feedbackForm').onsubmit = async event => {
+    event.preventDefault();
+    try {
+      await api('/feedback', 'POST', {customerName: $('#feedbackName').value, email: $('#feedbackEmail').value,
+        orderId: $('#feedbackOrder').value, rating: +$('#feedbackRating').value,
+        category: $('#feedbackCategory').value, message: $('#feedbackMessage').value});
+      invalidateApiCache();
+      toast('Thank you. Your feedback was submitted.');
+      goTab('home');
+    } catch (error) { toast(error.message, true); }
+  };
+  const featured = await cachedApi('/feedback/featured');
+  if (tab !== 'feedback' || version !== renderVersion) return;
+  $('#customerVoices').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer voices</span><h2>What customers are saying</h2><p>Recent reviews rated four stars or higher.</p></div></section>
+    ${featured.length ? `<div class="feature-grid">${featured.map(item => `<article class="feature"><b>${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)}</b><p>${esc(item.message)}</p><span>${esc(item.customerName)} · ${esc(item.category)}</span></article>`).join('')}</div>` : '<div class="empty-state">Customer reviews will appear here after feedback is shared.</div>'}`;
+}
+
+async function manageFeedback() {
+  const list = await cachedApi('/feedback');
+  if (tab !== 'feedback') return;
+  const average = list.length ? list.reduce((sum, item) => sum + item.rating, 0) / list.length : 0;
+  const lowRatings = list.filter(item => item.rating <= 2).length;
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Administration</span><h2>Feedback management</h2><p>Review submitted customer comments and remove inappropriate or test feedback.</p></div></section>
+    <div class="stats"><div class="stat"><b>${list.length}</b><span>Responses received</span></div>
+      <div class="stat"><b>${average.toFixed(1)} / 5</b><span>Average rating</span></div>
+      <div class="stat"><b>${lowRatings}</b><span>Ratings to follow up</span></div></div>
+    <section class="panel table-panel wrap">${list.length ? `<table><thead><tr><th>Date</th><th>Customer</th><th>Email</th><th>Order</th><th>Rating</th><th>Category</th><th>Message</th><th></th></tr></thead><tbody>
+      ${list.map(item => `<tr><td>${esc(item.createdAt)}</td><td>${esc(item.customerName)}</td><td>${esc(item.email)}</td><td>${esc(item.orderId)}</td><td>${item.rating}/5</td><td>${esc(item.category)}</td><td>${esc(item.message)}</td><td><button class="btn sm del" data-feedback-delete="${item.id}">Delete</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No feedback yet. Customers can share a rating and comments from their Feedback page. Their responses will appear here.</div>'}</section>`;
+  list.forEach(item => document.querySelector(`[data-feedback-delete="${item.id}"]`).onclick = () => {
+    if (confirm('Delete this feedback record?')) act(() => api(`/feedback/${item.id}`, 'DELETE'), 'Feedback deleted');
+  });
+}
+
+function contact() {
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer support</span><h2>Contact us</h2><p>Send a message to the Smart Inventory team. Demo contact details are shown in the footer.</p></div></section>
+    <section class="panel form-card"><form id="contactForm"><div class="row"><input id="contactName" placeholder="Name" maxlength="120" required>
+      <input id="contactEmail" type="email" placeholder="Email address" maxlength="254" value="${esc(currentUser.email)}" required></div>
+      <div class="auth-field"><label for="contactSubject">Subject</label><input id="contactSubject" maxlength="200" required></div>
+      <div class="auth-field"><label for="contactMessage">Message</label><textarea id="contactMessage" maxlength="4000" rows="6" required></textarea></div>
+      <button class="btn" type="submit">Send message</button></form></section>`;
+  $('#contactForm').onsubmit = async event => {
+    event.preventDefault();
+    try {
+      await api('/contact', 'POST', {name: $('#contactName').value, email: $('#contactEmail').value,
+        subject: $('#contactSubject').value, message: $('#contactMessage').value});
+      $('#contactForm').reset();
+      toast('Your message was sent successfully.');
+    } catch (error) { toast(error.message, true); }
+  };
+}
+
+async function messages() {
+  const list = await cachedApi('/contact');
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Administration</span><h2>Contact messages</h2><p>Messages submitted through the Contact Us form.</p></div></section>
+    <section class="panel table-panel wrap">${list.length ? `<table><thead><tr><th>Date</th><th>Name</th><th>Email</th><th>Subject</th><th>Message</th></tr></thead><tbody>${list.map(item => `<tr><td>${esc(item.createdAt)}</td><td>${esc(item.name)}</td><td>${esc(item.email)}</td><td>${esc(item.subject)}</td><td>${esc(item.message)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No messages received yet.</div>'}</section>`;
 }
 
 function sell() {
@@ -653,15 +1113,49 @@ async function sales() {
   $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Sales activity</span><h2>Recent transactions</h2><p>Loading your latest sales…</p></div></section><div class="empty-state">Loading sales history…</div>`;
   const list = await cachedApi('/sales');
   if (version !== renderVersion || tab !== 'sales') return;
-  const units = list.reduce((sum, sale) => sum + sale.quantity, 0);
-  const revenue = list.reduce((sum, sale) => sum + sale.total, 0);
   $('#view').innerHTML = `<section class="page-heading">
-    <div><span class="eyebrow">Sales activity</span><h2>Recent transactions</h2><p>Review recorded sales and the units and revenue they represent.</p></div>
-    <div class="page-actions"><button class="btn" data-go="sell">Record a sale</button><button class="btn alt" data-go="overview">Dashboard</button></div>
+    <div><span class="eyebrow">Sales activity</span><h2>Recent transactions</h2><p>Review recorded sales and the units and revenue they represent. Showing up to the latest 50 transactions.</p></div>
+    <div class="page-actions"><button class="btn" data-go="sell">Record a sale</button><button class="btn alt" id="exportSales">Export all sales (CSV)</button><button class="btn alt" data-go="overview">Dashboard</button></div>
   </section>
-  <div class="stats"><div class="stat"><b>${list.length}</b><span>Transactions shown</span></div><div class="stat"><b>${units}</b><span>Units sold</span></div><div class="stat"><b>${money(revenue)}</b><span>Revenue shown</span></div></div>
-  <div class="panel table-panel wrap">${list.length ? `<table><tr><th>Date</th><th>Product</th><th>Qty</th><th>Total</th></tr>
-  ${list.map(s => `<tr><td>${s.date}</td><td>${productIdentity(products.find(p => p.name === s.productName) || {name:s.productName})}</td><td>${s.quantity}</td><td>${money(s.total)}</td></tr>`).join('')}</table>` : '<div class="empty-state">No sales yet. Record your first sale to start building a history.</div>'}</div>`;
+  <section class="panel"><div class="row">
+    <input id="salesSearch" type="search" placeholder="Search product name">
+    <label>From <input id="salesFrom" type="date" aria-label="Sales from date"></label>
+    <label>To <input id="salesTo" type="date" aria-label="Sales to date"></label>
+    <button class="btn alt" id="clearSalesFilters">Clear filters</button>
+  </div><p id="salesFilterMessage" class="empty" aria-live="polite"></p></section>
+  <div id="salesSummary"></div><div class="panel table-panel wrap" id="salesList"></div>`;
+  const draw = () => {
+    const query = $('#salesSearch').value.trim().toLowerCase();
+    const from = $('#salesFrom').value, to = $('#salesTo').value;
+    const invalidRange = from && to && from > to;
+    const filtered = invalidRange ? [] : list.filter(sale =>
+      sale.productName.toLowerCase().includes(query) &&
+      (!from || sale.date >= from) && (!to || sale.date <= to));
+    const units = filtered.reduce((sum, sale) => sum + sale.quantity, 0);
+    const revenue = filtered.reduce((sum, sale) => sum + sale.total, 0);
+    $('#salesFilterMessage').textContent = invalidRange ? 'End date must be on or after the start date.' : '';
+    $('#salesSummary').innerHTML = `<div class="stats"><div class="stat"><b>${filtered.length}</b><span>Transactions shown</span></div>
+      <div class="stat"><b>${units}</b><span>Units sold</span></div><div class="stat"><b>${money(revenue)}</b><span>Revenue shown</span></div></div>`;
+    $('#salesList').innerHTML = filtered.length ? `<table><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Total</th></tr></thead><tbody>
+      ${filtered.map(sale => `<tr><td>${esc(sale.date)}</td><td>${productIdentity(products.find(p => p.name === sale.productName) || {name:sale.productName})}</td><td>${sale.quantity}</td><td>${money(sale.total)}</td></tr>`).join('')}</tbody></table>` :
+      `<div class="empty-state">${list.length ? 'No sales match these filters. Adjust your search or date range.' : 'No sales yet. Record your first sale to start building a history.'}</div>
+      ${list.length ? '' : `<section class="sample-history"><div class="sample-history-head"><h3>Example sales history</h3><span class="tag LOW">Preview only</span></div>
+        <p class="sample-history-note">Illustrative examples only — these are not saved transactions and are excluded from totals and exports.</p>
+        <div class="wrap"><table><thead><tr><th>Example date</th><th>Product</th><th>Qty</th><th>Example total</th></tr></thead><tbody>
+          <tr><td>Example date</td><td>Notebook</td><td>2</td><td>${money(120)}</td></tr>
+          <tr><td>Example date</td><td>Blue Pen</td><td>5</td><td>${money(50)}</td></tr>
+          <tr><td>Example date</td><td>Wireless Mouse</td><td>1</td><td>${money(450)}</td></tr>
+        </tbody></table></div></section>`}`;
+  };
+  ['salesSearch', 'salesFrom', 'salesTo'].forEach(id => $('#' + id).oninput = draw);
+  $('#clearSalesFilters').onclick = () => {
+    $('#salesSearch').value = '';
+    $('#salesFrom').value = '';
+    $('#salesTo').value = '';
+    draw();
+  };
+  $('#exportSales').onclick = () => act(() => downloadReport('sales'), 'Sales report downloaded');
+  draw();
 }
 render();
 initialize();

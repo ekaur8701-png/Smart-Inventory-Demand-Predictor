@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -32,8 +33,31 @@ public class AuthService {
     public Session createAccount(String email, String password) {
         String normalizedEmail = normalizeEmail(email);
         validatePassword(password);
-        dao.createUser(normalizedEmail, hashPassword(password));
+        dao.createUser(normalizedEmail, hashPassword(password), "CUSTOMER");
         return createSession(normalizedEmail);
+    }
+
+    public void provisionAdmin(String email, String password) {
+        if ((email == null || email.isBlank()) && (password == null || password.isBlank())) return;
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            throw new InventoryException("Both ADMIN_EMAIL and ADMIN_PASSWORD must be configured to provision an administrator");
+        }
+        String normalizedEmail = normalizeEmail(email);
+        validatePassword(password);
+        Optional<AuthDao.Account> existing = dao.findAccountByEmail(normalizedEmail);
+        if (existing.isPresent()) {
+            if (!"ADMIN".equals(existing.get().role())) {
+                throw new InventoryException("ADMIN_EMAIL is already assigned to a non-admin account");
+            }
+            return;
+        }
+        dao.createUser(normalizedEmail, hashPassword(password), "ADMIN");
+    }
+
+    public void createStaffAccount(String email, String password) {
+        String normalizedEmail = normalizeEmail(email);
+        validatePassword(password);
+        dao.createUser(normalizedEmail, hashPassword(password), "STAFF");
     }
 
     public Session login(String email, String password) {
@@ -52,9 +76,26 @@ public class AuthService {
         if (token == null || token.isBlank()) {
             throw new AuthenticationException(401, "Please log in to continue");
         }
-        return dao.findEmailBySession(hashToken(token), Instant.now())
-            .map(User::new)
+        return dao.findAccountBySession(hashToken(token), Instant.now())
+            .map(account -> new User(account.email(), account.role()))
             .orElseThrow(() -> new AuthenticationException(401, "Your session has expired. Please log in again"));
+    }
+
+    public void requireStaff(User user) {
+        if (!"STAFF".equals(user.role()) && !"ADMIN".equals(user.role())) {
+            throw new AuthenticationException(403, "Staff access is required for this operation");
+        }
+    }
+
+    public void requireAdmin(User user) {
+        if (!"ADMIN".equals(user.role())) {
+            throw new AuthenticationException(403, "Administrator access is required for this operation");
+        }
+    }
+
+    public List<AuthDao.Account> staffAccounts(User user) {
+        requireAdmin(user);
+        return dao.findStaffAccounts();
     }
 
     public void logout(String token) {
@@ -70,7 +111,9 @@ public class AuthService {
         RANDOM.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         dao.createSession(hashToken(token), email, now.plus(SESSION_LIFETIME));
-        return new Session(new User(email), token);
+        AuthDao.Account account = dao.findAccountByEmail(email)
+            .orElseThrow(() -> new InventoryException("Could not load account after creating session"));
+        return new Session(new User(account.email(), account.role()), token);
     }
 
     private String normalizeEmail(String email) {
@@ -136,6 +179,6 @@ public class AuthService {
         return new AuthenticationException(401, "Email or password is incorrect");
     }
 
-    public record User(String email) {}
+    public record User(String email, String role) {}
     public record Session(User user, String token) {}
 }

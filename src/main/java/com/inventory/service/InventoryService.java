@@ -2,9 +2,12 @@ package com.inventory.service;
 
 import com.inventory.db.ProductDao;
 import com.inventory.db.SaleDao;
+import com.inventory.db.SupplierDao;
+import com.inventory.db.OrderDao;
 import com.inventory.exception.InventoryException;
 import com.inventory.exception.OutOfStockException;
 import com.inventory.model.*;
+import com.inventory.model.Supplier;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -16,6 +19,8 @@ import java.util.stream.Collectors;
 public class InventoryService {
     private final ProductDao productDao = new ProductDao();
     private final SaleDao saleDao = new SaleDao();
+    private final SupplierDao supplierDao = new SupplierDao();
+    private final OrderDao orderDao = new OrderDao();
     private final DemandEstimator estimator = new DemandEstimator();
     private final Queue<StockRequest> pending = new LinkedList<>();   // FIFO queue of restock requests
     private int requestSeq = 1;
@@ -49,6 +54,46 @@ public class InventoryService {
         int id = productDao.insert(p);
         return productDao.findById(id);
     }
+
+    public Product updateProduct(int id, String type, String name, String category, double price, int qty, int reorder) {
+        if (name == null || name.isBlank()) throw new InventoryException("Product name is required");
+        if (!Double.isFinite(price) || price < 0 || qty < 0 || reorder < 0) {
+            throw new InventoryException("Price must be finite and non-negative; quantity and reorder level cannot be negative");
+        }
+        productDao.findById(id);
+        Product updated = ProductFactory.create(id, type, name.trim(),
+            category == null ? "" : category.trim(), price, qty, reorder);
+        productDao.update(updated);
+        return productDao.findById(id);
+    }
+
+    public List<Supplier> suppliers(String query) { return supplierDao.findAll(query); }
+
+    public Supplier addSupplier(String name, String email, String phone, String address, String productsSupplied) {
+        if (name == null || name.isBlank()) throw new InventoryException("Supplier name is required");
+        validateSupplierEmail(email);
+        return supplierDao.insert(new Supplier(0, name.trim(), clean(email), clean(phone), clean(address), clean(productsSupplied)));
+    }
+
+    public Supplier updateSupplier(int id, String name, String email, String phone, String address, String productsSupplied) {
+        if (id <= 0 || name == null || name.isBlank()) throw new InventoryException("Supplier ID and name are required");
+        validateSupplierEmail(email);
+        return supplierDao.update(new Supplier(id, name.trim(), clean(email), clean(phone), clean(address), clean(productsSupplied)));
+    }
+
+    public void deleteSupplier(int id) {
+        if (id <= 0) throw new InventoryException("Invalid supplier ID");
+        supplierDao.delete(id);
+    }
+
+    private void validateSupplierEmail(String email) {
+        if (email != null && !email.isBlank()
+                && !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            throw new InventoryException("Enter a valid supplier email address");
+        }
+    }
+
+    private String clean(String value) { return value == null ? "" : value.trim(); }
 
     public void deleteProduct(int id) { productDao.delete(id); }
 
@@ -110,11 +155,16 @@ public class InventoryService {
         List<Product> all = productDao.findAll();
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("totalProducts", all.size());
+        m.put("totalStock", all.stream().mapToInt(Product::getQuantity).sum());
         m.put("stockValue", all.stream().mapToDouble(Product::stockValue).sum());
         m.put("lowStock", suggestions().stream().filter(s -> !s.status().equals("OK")).count());
         m.put("revenue", saleDao.totalRevenue());
         m.put("unitsSold", (int) saleDao.totalUnits());
+        m.put("totalSales", saleDao.all().size());
+        m.put("totalOrders", orderDao.findAll(null, null, null, null).size());
         m.put("topSellers", saleDao.topSellers(5));
+        List<Map<String, Object>> sellers = saleDao.topSellers(Integer.MAX_VALUE);
+        m.put("leastSeller", sellers.isEmpty() ? null : sellers.get(sellers.size() - 1));
         Map<String, Long> byCat = all.stream().collect(Collectors.groupingBy(
             p -> p.getCategory().isBlank() ? "Uncategorised" : p.getCategory(), TreeMap::new, Collectors.counting()));
         m.put("byCategory", byCat);
