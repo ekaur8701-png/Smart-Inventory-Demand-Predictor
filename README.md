@@ -1,30 +1,29 @@
 # Smart Inventory Demand Predictor
 
-A Java web application for managing inventory, tracking demand, serving customer orders, and planning replenishment. The demand predictor is rule-based: it estimates daily demand from recent sales and combines it with product lead time and a safety buffer; it does not use machine learning.
+A Java 21 web application for managing a physical shop's inventory, sales, suppliers, replenishment, staff access, and demand. Forecasting uses recorded sales with a weighted moving average; it does not use machine learning.
 
 ## Features
 
-- Product catalog with search, category filtering, sorting, editing, stock adjustments, validation, and deletion safeguards.
-- Dynamic dashboard with stock quantity/value, sales, revenue, low-stock counts, order counts, category mix, and seller rankings.
-- Demand-based restock suggestions and a FIFO pending restock-request queue.
+- Product catalog with search, category filtering, sorting, selling/purchase prices, validation, and deletion safeguards that preserve transaction history.
+- Database-backed owner dashboard with inventory totals, current-day/month/all-time sales, low/out-of-stock counts, pending restocks, and recent activity.
+- Persistent restock records linked to suppliers, including purchase costs and pending/received states; inventory changes only on receipt.
 - Supplier management for administrator accounts.
-- Customer registration, shopping cart, transactional checkout, order history, and order status management.
-- Stock validation and decrement, order item snapshots, sales history updates, and inventory restoration when an eligible order is cancelled.
-- PDF receipt generation after a successful order commit, unique invoice numbers, and receipt downloads.
+- Legacy customer, order, invoice, and feedback tables are retained; customer sign-up, login, shopping, checkout, and customer order views are disabled.
+- Staff/admin sales lock stock and commit inventory deduction plus sales history together; overselling is rejected.
 - CSV downloads for inventory, sales, orders, and suppliers. Generated reports are also written under `reports/`.
 - Product-level 7-day and 30-day demand forecasts using a weighted moving average over recorded daily sales.
 - Persistent low, critical, and out-of-stock notifications with an unread count and restock shortcut.
-- Customer feedback and contact forms, with administrator review and feedback deletion.
-- A shared, rule-based Smart Assistant for live product, sales, restock, and website-help questions.
-- Role-aware access: new signups are customers; existing accounts migrate as staff; administrators can create, edit, activate/deactivate, reset, and delete staff accounts.
+- Administrator review of retained feedback and messages.
+- An internal rule-based assistant for live product, low-stock, sales, revenue, and restock questions.
+- Internal-only role access; administrators can create, edit, activate/deactivate, reset, and delete staff accounts.
 - Unique staff usernames, profile and password self-service, account session revocation, and administrator-visible login and activity history.
-- Staff can view/search inventory, dashboards, and sales and record sales; only administrators can change product records, manage suppliers, or manage staff accounts.
+- Staff can view/search inventory, permitted sales, and stock alerts, and record sales. Product changes, suppliers, restocks, forecasts, full reports, business settings, and staff management are administrator-only.
 - Passwords use salted PBKDF2 hashes; session tokens are hashed in the database.
-- Responsive home/about content and a four-column footer matching the existing visual theme.
+- Responsive internal management interface matching the existing visual theme.
 
 ## Technologies
 
-- Java 25, Maven, JDK `HttpServer`
+- Java 21, Maven, JDK `HttpServer`
 - JDBC and embedded H2 database
 - Gson for JSON
 - Apache PDFBox for PDF receipts
@@ -42,22 +41,21 @@ The schema is created and migrated idempotently by `Database.init()` at applicat
 |---|---|
 | `products` | Product catalog and on-hand stock |
 | `sales` | Sales activity, including sales linked to customer orders |
+| `restocks` | Supplier-linked quantities, dates, costs, and receipt status |
 | `users` | Email, unique username, display name, password hash, role, and active status |
 | `sessions` | Hashed login sessions and expiration |
 | `account_activity` | Staff login attempts and account activity history; retained after account deletion |
 | `suppliers` | Supplier contact and product details |
-| `orders` | Customer, total, status, and timestamp for each order |
-| `order_items` | Product-name/price snapshots and quantities per order |
-| `invoices` | Unique invoice number and generated PDF path |
-| `customer_feedback` | Customer rating and feedback message |
-| `contact_messages` | Submitted contact form messages |
-| `catalog_migrations` | Existing one-time demo catalog migration marker |
+| `orders`, `order_items`, `invoices` | Preserved legacy customer-order history; customer checkout is disabled |
+| `customer_feedback`, `contact_messages` | Preserved legacy feedback/messages; administrator review remains available |
+| `business_settings` | Administrator-managed shop details |
+| `catalog_migrations` | Legacy migration marker; startup no longer replaces inventory or sales |
 
-Order creation locks the requested stock rows and commits the order, order items, stock reductions, and sales entries in one transaction. Cancelling an eligible order restores inventory in a transaction. Completed and already-cancelled orders cannot be cancelled/reopened.
+Sale recording and restock receipt use database transactions. A pending restock does not affect on-hand quantity; receipt locks the transaction and can be applied only once. Product deletion is blocked when historical sales, orders, or restocks reference the product.
 
 ## Installation and run
 
-1. Install JDK 25 and Maven.
+1. Install JDK 21 and Maven.
 2. From this directory, build and run:
 
    ```text
@@ -68,22 +66,21 @@ Order creation locks the requested stock rows and commits the order, order items
    For development, `mvn compile exec:java` is also available.
 3. Open `http://localhost:8080`.
 
-Set `PORT` to change the listening port. On first startup, configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` to create the initial administrator. Both variables are required together; the password is hashed before it is stored. If not configured, registered accounts have customer access and the first admin must be bootstrapped later. Do not put credentials in frontend files or commit them.
+Set `PORT` to change the listening port. Configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` together to provision the initial administrator; passwords are hashed before storage. Do not put credentials in frontend files or commit them.
 
-Existing user rows are migrated to the `STAFF` role. New self-service registrations receive the `CUSTOMER` role. Administrators can create staff logins from the Team page.
+Existing account records and roles are preserved. Customer-role accounts remain stored but cannot authenticate to the internal application. Administrators create staff logins from the Team page.
 
 Staff log in with their unique username or email address. Administrators manage staff on the Team page; changing a staff password or deactivating an account revokes that account's active sessions. Staff can review their own profile and change their password from My account. Account roles are set only by server-side provisioning and cannot be changed through staff self-service.
 
-Contact information in the footer accepts `PROJECT_EMAIL`, `PROJECT_PHONE`, `PROJECT_ADDRESS`, and `PROJECT_HOURS`. The defaults are clearly marked demo details. Social profile links are intentionally not configured; no project accounts are fabricated.
+Shop contact information and business settings are maintained by an administrator in Business Settings.
 
 ## Workflow
 
-1. Sign in as an administrator and add inventory and supplier records.
-2. Staff can record sales, adjust stock, and review dashboard and restock suggestions.
-3. Customers register, browse available products, add quantities to a cart, and place an order.
-4. Checkout validates live stock and persists the order and item snapshots transactionally; a PDF receipt and invoice record are generated after commit.
-5. Customers view order history and download receipts. Administrators search/filter orders and update status.
-6. Administrators review feedback and contact messages and download CSV reports.
+1. Sign in as an administrator and maintain inventory, suppliers, staff, and business settings.
+2. Staff search stock and record in-person sales.
+3. Administrators save pending restocks with supplier, date, quantity, and unit purchase cost.
+4. Confirm receipt when stock physically arrives; only then does the application increase inventory.
+5. Review sales, alerts, reports, historical order records, and database-backed demand forecasts.
 
 ## Demand forecasting and stock alerts
 
@@ -107,9 +104,9 @@ mvn -Dtest=ForecastServiceTest,StockAlertServiceTest test
 
 ## Smart Assistant
 
-The floating assistant is part of the shared single-page interface, so it remains available across the home, dashboard, inventory, sales, restock, and about views. It uses Java keyword/phrase rules, normalization, and one-character product-token typo matching; it does not call an external AI service.
+The floating internal assistant is available to authenticated shop staff and administrators. It uses Java keyword/phrase rules, normalization, and one-character product-token typo matching; it does not call an external AI service.
 
-`ChatbotService` reads products through `ProductDao`, restock/demand estimates through `InventoryService`, and sales through `SaleDao`. `SaleDao` provides read-only date-range and all-time aggregates; no chatbot request writes to inventory, sales, orders, or a new table. Customer accounts can ask for public product availability/prices and website help. Internal stock-risk, restock, and sales analytics require staff access. Customer details are not included in chatbot responses.
+`ChatbotService` reads products through `ProductDao`, restock/demand estimates through `InventoryService`, and sales through `SaleDao`. It uses current database records, does not alter business data, and never includes customer details.
 
 Messages are limited to 500 characters, request bodies are size-limited, and user text is never interpreted as SQL or inserted into HTML. The API endpoint is:
 
@@ -138,16 +135,16 @@ Invoke-RestMethod -Uri http://localhost:8080/api/chatbot/message -Method Post -W
 
 ## Screenshots
 
-No screenshots are currently included in this repository. Add current application screenshots here after launching with representative demo data.
+No screenshots are currently included in this repository.
 
 ## API overview
 
-- Authentication/profile: `/api/auth/signup`, `/api/auth/login`, `/api/auth/me`, `/api/auth/password`, `/api/auth/logout`
+- Authentication/profile: `/api/auth/login`, `/api/auth/me`, `/api/auth/password`, `/api/auth/logout`
 - Administrator staff management: `/api/admin/staff` (list/create), `/api/admin/staff/{id}` (edit/delete), `/api/admin/staff/{id}/status`, `/api/admin/staff/{id}/password`, `/api/admin/staff/{id}/history?type=login|activity`
-- Products, stock, sales, suggestions, restock requests, and dashboard: `/api/products`, `/api/sales`, `/api/suggestions`, `/api/requests`, `/api/report`
-- Orders and receipts: `/api/orders`, `/api/orders/{orderId}`, `/api/orders/{orderId}/status`, `/api/orders/{orderId}/receipt`
-- Suppliers and CSV reports: `/api/suppliers`, `/api/reports/{inventory|sales|orders|suppliers}`
-- Feedback and contacts: `/api/feedback`, `/api/feedback/featured`, `/api/contact`
+- Products, sales, suggestions, and role-limited dashboard: `/api/products`, `/api/sales`, `/api/suggestions`, `/api/dashboard`
+- Restocks and supplier purchase history: `/api/restocks`, `/api/restocks/{id}/receive`, `/api/suppliers/{id}/restocks`
+- Administrator-only suppliers, business settings, historical orders, and reports: `/api/suppliers`, `/api/settings`, `/api/orders`, `/api/reports/{inventory|sales|orders|suppliers}`
+- Administrator-only retained feedback and messages: `/api/feedback`, `/api/contact`
 - Rule-based chatbot: `POST /api/chatbot/message`
 
-The application is intended for local coursework evaluation. Configure HTTPS, privacy terms, contact details, account lifecycle controls, and payment processing before exposing it as a production store. Checkout currently records an unpaid order; it does not process payments.
+The customer storefront and checkout are disabled. Existing order, invoice, customer, and feedback records remain in H2 for historical reference; startup does not seed or replace inventory/sales data.

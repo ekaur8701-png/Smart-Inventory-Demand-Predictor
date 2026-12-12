@@ -76,4 +76,13 @@ class AuthServiceTest {
             if (staffSession != null) auth.logout(staffSession.token());
         }
     }
+
+    @Test
+    void customerAccountsCannotAuthenticateToTheInternalInventoryApplication() {
+        AuthService auth = new AuthService();
+        auth.createAccount("legacy-customer@example.test", "CustomerPassword123");
+
+        assertEquals(401, assertThrows(AuthenticationException.class,
+            () -> auth.login("legacy-customer@example.test", "CustomerPassword123")).getStatus());
+    }
 }

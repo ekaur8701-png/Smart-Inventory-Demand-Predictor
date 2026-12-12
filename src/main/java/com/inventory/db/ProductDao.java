@@ -11,7 +11,8 @@ import java.util.List;
 public class ProductDao {
     private Product map(ResultSet rs) throws SQLException {
         return ProductFactory.create(rs.getInt("id"), rs.getString("type"), rs.getString("name"),
-            rs.getString("category"), rs.getDouble("price"), rs.getInt("quantity"), rs.getInt("reorder_level"));
+            rs.getString("category"), rs.getDouble("price"), rs.getDouble("purchase_price"),
+            rs.getInt("quantity"), rs.getInt("reorder_level"));
     }
 
     public List<Product> findAll() {
@@ -34,21 +35,22 @@ public class ProductDao {
     }
 
     public int insert(Product p) {
-        String sql = "INSERT INTO products(name,category,type,price,quantity,reorder_level) VALUES(?,?,?,?,?,?)";
+        String sql = "INSERT INTO products(name,category,type,price,purchase_price,quantity,reorder_level) VALUES(?,?,?,?,?,?,?)";
         try (Connection c = Database.get(); PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, p.getName()); ps.setString(2, p.getCategory()); ps.setString(3, p.getType());
-            ps.setDouble(4, p.getPrice()); ps.setInt(5, p.getQuantity()); ps.setInt(6, p.getReorderLevel());
+            ps.setDouble(4, p.getPrice()); ps.setDouble(5, p.getPurchasePrice());
+            ps.setInt(6, p.getQuantity()); ps.setInt(7, p.getReorderLevel());
             ps.executeUpdate();
             try (ResultSet k = ps.getGeneratedKeys()) { k.next(); return k.getInt(1); }
         } catch (SQLException e) { throw new InventoryException("Failed to add product", e); }
     }
 
     public void update(Product p) {
-        String sql = "UPDATE products SET name=?,category=?,type=?,price=?,quantity=?,reorder_level=? WHERE id=?";
+        String sql = "UPDATE products SET name=?,category=?,type=?,price=?,purchase_price=?,quantity=?,reorder_level=? WHERE id=?";
         try (Connection c = Database.get(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, p.getName()); ps.setString(2, p.getCategory()); ps.setString(3, p.getType());
-            ps.setDouble(4, p.getPrice()); ps.setInt(5, p.getQuantity()); ps.setInt(6, p.getReorderLevel());
-            ps.setInt(7, p.getId());
+            ps.setDouble(4, p.getPrice()); ps.setDouble(5, p.getPurchasePrice());
+            ps.setInt(6, p.getQuantity()); ps.setInt(7, p.getReorderLevel()); ps.setInt(8, p.getId());
             if (ps.executeUpdate() == 0) throw new ProductNotFoundException(p.getId());
         } catch (SQLException e) { throw new InventoryException("Failed to update product", e); }
     }
@@ -72,9 +74,18 @@ public class ProductDao {
                     }
                 }
             }
-            try (PreparedStatement ps = c.prepareStatement("DELETE FROM sales WHERE product_id=? AND order_id IS NULL")) {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "SELECT (SELECT COUNT(*) FROM sales WHERE product_id=?) + " +
+                    "(SELECT COUNT(*) FROM order_items WHERE product_id=?) + " +
+                    "(SELECT COUNT(*) FROM restocks WHERE product_id=?)")) {
                 ps.setInt(1, id);
-                ps.executeUpdate();
+                ps.setInt(2, id);
+                ps.setInt(3, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next() && rs.getLong(1) > 0) {
+                        throw new InventoryException("Cannot delete a product with sales, order, or restock history");
+                    }
+                }
             }
             try (PreparedStatement ps = c.prepareStatement("DELETE FROM products WHERE id=?")) {
                 ps.setInt(1, id);

@@ -46,7 +46,13 @@ class DatabaseMigrationTest {
             }
             try (Statement s = c.createStatement();
                  ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES " +
-                     "WHERE TABLE_NAME='STOCK_NOTIFICATIONS'")) {
+                     "WHERE TABLE_NAME IN ('STOCK_NOTIFICATIONS','RESTOCKS','BUSINESS_SETTINGS')")) {
+                assertTrue(rs.next());
+                assertEquals(3, rs.getInt(1));
+            }
+            try (Statement s = c.createStatement();
+                 ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS " +
+                     "WHERE TABLE_NAME='PRODUCTS' AND COLUMN_NAME='PURCHASE_PRICE'")) {
                 assertTrue(rs.next());
                 assertEquals(1, rs.getInt(1));
             }

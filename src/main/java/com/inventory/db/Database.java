@@ -16,7 +16,9 @@ public final class Database {
         try (Connection c = get(); Statement s = c.createStatement()) {
             s.execute("CREATE TABLE IF NOT EXISTS products (" +
                 "id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, category VARCHAR(60), " +
-                "type VARCHAR(20) NOT NULL, price DOUBLE NOT NULL, quantity INT NOT NULL, reorder_level INT NOT NULL)");
+                "type VARCHAR(20) NOT NULL, price DOUBLE NOT NULL, quantity INT NOT NULL, reorder_level INT NOT NULL, " +
+                "purchase_price DOUBLE NOT NULL DEFAULT 0)");
+            s.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS purchase_price DOUBLE NOT NULL DEFAULT 0");
             s.execute("CREATE TABLE IF NOT EXISTS sales (" +
                 "id INT AUTO_INCREMENT PRIMARY KEY, product_id INT NOT NULL, quantity INT NOT NULL, " +
                 "total DOUBLE NOT NULL, sale_date DATE NOT NULL)");
@@ -47,6 +49,13 @@ public final class Database {
             s.execute("CREATE TABLE IF NOT EXISTS suppliers (" +
                 "id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(254), " +
                 "phone VARCHAR(40), address VARCHAR(500), products_supplied VARCHAR(1000))");
+            s.execute("CREATE TABLE IF NOT EXISTS restocks (" +
+                "id BIGINT AUTO_INCREMENT PRIMARY KEY, product_id INT NOT NULL, supplier_id INT NOT NULL, " +
+                "quantity INT NOT NULL, unit_cost DOUBLE NOT NULL, total_cost DOUBLE NOT NULL, " +
+                "restock_date DATE NOT NULL, status VARCHAR(20) NOT NULL, created_at TIMESTAMP NOT NULL, " +
+                "received_at TIMESTAMP, FOREIGN KEY(product_id) REFERENCES products(id), " +
+                "FOREIGN KEY(supplier_id) REFERENCES suppliers(id), " +
+                "CHECK(quantity > 0), CHECK(unit_cost >= 0), CHECK(status IN ('PENDING','RECEIVED')))");
             s.execute("CREATE TABLE IF NOT EXISTS orders (" +
                 "id INT AUTO_INCREMENT PRIMARY KEY, order_number VARCHAR(40) NOT NULL UNIQUE, " +
                 "customer_name VARCHAR(120) NOT NULL, customer_email VARCHAR(254) NOT NULL, " +
@@ -67,6 +76,8 @@ public final class Database {
             s.execute("CREATE TABLE IF NOT EXISTS contact_messages (" +
                 "id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(254) NOT NULL, " +
                 "subject VARCHAR(200) NOT NULL, message VARCHAR(4000) NOT NULL, created_at TIMESTAMP NOT NULL)");
+            s.execute("CREATE TABLE IF NOT EXISTS business_settings (" +
+                "setting_key VARCHAR(60) PRIMARY KEY, setting_value VARCHAR(1000) NOT NULL)");
         } catch (SQLException e) {
             throw new InventoryException("Could not initialise database", e);
         }

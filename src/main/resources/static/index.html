@@ -181,6 +181,7 @@ main{max-width:1600px;margin:0 auto}
 .health-card span{font-size:13px;color:var(--mute)}
 .health-card.ok strong{color:var(--ok)}.health-card.low strong{color:var(--low)}.health-card.out strong{color:var(--out)}
 .dashboard-columns{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+.dashboard-columns.single{grid-template-columns:1fr}
 .dashboard-columns .panel{margin:0}
 .rank-row{margin:15px 0}
 .rank-label{display:flex;justify-content:space-between;gap:12px;margin-bottom:7px}
@@ -297,28 +298,21 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
   <div class="brand"><span class="brand-mark">SI</span> Smart Inventory</div>
   <div id="authActions" class="auth-actions" hidden><span id="accountEmail"></span><button class="btn alt sm" id="logout">Log out</button></div>
   <nav id="mainNav" aria-label="Main navigation" hidden>
-  <button data-t="home" class="on">Home</button>
-    <button data-t="overview" class="dashboard-nav" data-role="staff">Dashboard</button>
+  <button data-t="overview" class="dashboard-nav on" data-role="staff">Dashboard</button>
       <button id="stockNotificationsBell" data-t="notifications" class="notification-bell" data-role="staff" aria-label="Stock alerts">
         <span aria-hidden="true">♢</span><span class="notification-bell-label">Alerts</span><span id="stockNotificationCount" class="notification-count" hidden>0</span>
       </button>
     <button data-t="products" data-role="staff">Inventory</button>
   <button data-t="sell" data-role="staff">Record a sale</button>
-    <button data-t="reorder" data-role="staff">Restock</button>
+    <button data-t="reorder" data-role="admin">Restock</button>
   <button data-t="sales" data-role="staff">Sales history</button>
-  <button data-t="shop" data-role="customer">Shop</button>
-    <button id="cartNav" data-t="cart" class="cart-nav" data-role="customer" aria-label="Cart">
-      <span>Cart</span><span id="cartItemCount" class="cart-nav-count" hidden>0</span>
-    </button>
-  <button data-t="orderHistory" data-role="customer">My orders</button>
-  <button data-t="orders" data-role="admin">Orders</button>
-  <button data-t="feedback">Feedback</button>
-  <button data-t="contact">Contact us</button>
+  <button data-t="orders" data-role="admin">Historical orders</button>
+  <button data-t="feedback" data-role="admin">Feedback</button>
   <button data-t="messages" data-role="admin">Messages</button>
   <button data-t="team" data-role="admin">Team</button>
   <button data-t="suppliers" data-role="admin">Suppliers</button>
-  <button data-t="profile">My account</button>
-    <button data-t="about">About</button>
+  <button data-t="settings" data-role="admin">Business settings</button>
+  <button data-t="profile" data-role="staff">My account</button>
 </nav>
 </div>
 </header>
@@ -380,7 +374,7 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
       </div>
     </header>
     <div id="chatbotMessages" class="chatbot-messages" aria-live="polite" aria-relevant="additions text">
-      <div class="chatbot-message assistant chatbot-welcome">Hi! I’m your Smart Assistant. Ask about live product stock, prices, sales, restocking, or how to use this site.</div>
+      <div class="chatbot-message assistant chatbot-welcome">Hi! I’m your internal shop assistant. Ask about available stock, low-stock products, today’s sales, revenue, or restocking.</div>
       <div id="chatbotSuggestions" class="chatbot-suggestions" aria-label="Suggested questions">
         <button type="button" data-chat-question="Show all products">Show all products</button>
         <button type="button" data-chat-question="What is the stock of Notebook?">Check Notebook stock</button>
@@ -416,7 +410,7 @@ function productImage(product) {
 function productIdentity(product) {
   return `<span class="product-name">${productImage(product)}<span>${esc(product.name)}</span></span>`;
 }
-let tab = 'home', products = [], productsLoaded = false, authenticated = false, authMode = 'login', currentUser = null;
+let tab = 'overview', products = [], productsLoaded = false, authenticated = false, currentUser = null;
 let carouselTimer, renderVersion = 0, cacheVersion = 0;
 let stockAlertPollTimer, forecastRequestVersion = 0, forecastHorizon = 7, forecastProductSelection = '';
 const apiCache = new Map(), pendingApi = new Map();
@@ -499,8 +493,15 @@ async function api(path, method = 'GET', body) {
 function setAuthenticated(user) {
   currentUser = user;
   authenticated = Boolean(user);
+  tab = 'overview';
+  document.querySelectorAll('#mainNav [data-t]').forEach(button => {
+    const active = button.dataset.t === tab;
+    button.classList.toggle('on', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
   $('#mainNav').hidden = !authenticated;
-  $('#siteFooter').hidden = !authenticated;
+  $('#siteFooter').hidden = true;
   $('#authActions').hidden = !authenticated;
   const chatbotRoot = $('#chatbotRoot');
   if (chatbotRoot) chatbotRoot.hidden = !authenticated;
@@ -508,17 +509,11 @@ function setAuthenticated(user) {
     ? `${user.displayName || user.username || user.email} · ${user.role.toLowerCase()}`
     : '';
   updateCartBadge();
-  document.querySelectorAll('#mainNav [data-role="staff"]').forEach(button => {
-    button.hidden = user && user.role === 'CUSTOMER';
-  });
   document.querySelectorAll('#mainNav [data-role="admin"]').forEach(button => {
     button.hidden = !user || user.role !== 'ADMIN';
   });
-  document.querySelectorAll('#mainNav [data-role="customer"]').forEach(button => {
-    button.hidden = !user || user.role !== 'CUSTOMER';
-  });
   document.querySelectorAll('[data-chat-staff-only]').forEach(button => {
-    button.hidden = !user || user.role === 'CUSTOMER';
+    button.hidden = !user;
   });
   configureStockAlertPolling(user);
   if (!user) resetChatbotConversation();
@@ -526,7 +521,7 @@ function setAuthenticated(user) {
 function configureStockAlertPolling(user) {
   clearInterval(stockAlertPollTimer);
   const count = $('#stockNotificationCount');
-  if (!user || user.role === 'CUSTOMER') {
+  if (!user) {
     count.textContent = '0';
     count.hidden = true;
     return;
@@ -549,7 +544,7 @@ function updateCartBadge() {
     : 'Cart, empty');
 }
 async function refreshStockAlertBadge() {
-  if (!currentUser || currentUser.role === 'CUSTOMER') return null;
+  if (!currentUser) return null;
   const summary = await api('/notifications');
   updateStockAlertDisplay(summary);
   return summary;
@@ -769,8 +764,8 @@ function render() {
     return;
   }
   try {
-    if (currentUser.role === 'CUSTOMER' && !['home', 'about', 'shop', 'cart', 'orderHistory', 'feedback', 'contact', 'support'].includes(tab)) tab = 'home';
-    const page = ({home, about, overview, notifications: stockNotifications, products: viewProducts, sell, reorder, sales, team, suppliers, shop, cart: cartPage, orderHistory, orders, feedback, contact, messages, support, profile}[tab] || home)();
+    if (currentUser.role === 'STAFF' && ['reorder', 'team', 'suppliers', 'messages', 'feedback', 'orders'].includes(tab)) tab = 'overview';
+    const page = ({overview, notifications: stockNotifications, products: viewProducts, sell, reorder, sales, team, suppliers, orders, feedback, messages, profile, settings}[tab] || overview)();
     if (page && typeof page.catch === 'function') page.catch(e => {
       if (version === renderVersion) toast(e.message, true);
     });
@@ -778,29 +773,22 @@ function render() {
 }
 
 function authScreen() {
-  const signup = authMode === 'signup';
   $('#view').innerHTML = `<section class="auth-page"><div class="auth-card">
     <span class="eyebrow">Smart Inventory</span>
-    <h1>${signup ? 'Create your account' : 'Welcome back'}</h1>
-    <p>${signup ? 'Create a customer account to get started.' : 'Log in with your staff username or account email.'}</p>
+    <h1>Internal team login</h1>
+    <p>Sign in with your administrator or staff account.</p>
     <form id="authForm">
-      <div class="auth-field"><label for="authIdentifier">${signup ? 'Email address' : 'Username or email'}</label><input id="authIdentifier" type="${signup ? 'email' : 'text'}" autocomplete="${signup ? 'email' : 'username'}" maxlength="254" required></div>
-      <div class="auth-field"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="${signup ? 8 : 1}" maxlength="128" required></div>
-      ${signup ? '<div class="empty">Use at least 8 characters for your password.</div>' : ''}
-      <button class="btn auth-submit" type="submit">${signup ? 'Create account' : 'Log in'}</button>
+      <div class="auth-field"><label for="authIdentifier">Staff username or email</label><input id="authIdentifier" type="text" autocomplete="username" maxlength="254" required></div>
+      <div class="auth-field"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" maxlength="128" required></div>
+      <button class="btn auth-submit" type="submit">Log in</button>
     </form>
-    <div class="auth-switch"><span>${signup ? 'Already have an account?' : 'New to Smart Inventory?'}</span>
-      <button class="btn alt sm" id="authToggle" type="button">${signup ? 'Log in' : 'Sign up'}</button>
-    </div>
   </div></section>`;
-  $('#authToggle').onclick = () => { authMode = signup ? 'login' : 'signup'; authScreen(); };
   $('#authForm').onsubmit = async event => {
     event.preventDefault();
     const identifier = $('#authIdentifier').value;
     const password = $('#authPassword').value;
     try {
-      const user = await api(signup ? '/auth/signup' : '/auth/login', 'POST',
-        signup ? {email: identifier, password} : {username: identifier, password});
+      const user = await api('/auth/login', 'POST', {username: identifier, password});
       setAuthenticated(user);
       invalidateApiCache();
       await loadInventory();
@@ -818,8 +806,10 @@ async function loadInventory() {
 }
 
 function preloadNavigationData() {
-  if (!currentUser || currentUser.role === 'CUSTOMER') return;
-  const paths = ['/report', '/suggestions', '/requests', '/sales', '/notifications'];
+  if (!currentUser) return;
+  const paths = currentUser.role === 'ADMIN'
+    ? ['/dashboard', '/suggestions', '/restocks', '/sales', '/notifications']
+    : ['/dashboard', '/sales', '/notifications'];
   void Promise.allSettled(paths.map(path => cachedApi(path))).then(results => {
     results.forEach((result, index) => {
       if (result.status === 'rejected') console.warn(`Could not preload ${paths[index]}:`, result.reason);
@@ -1105,9 +1095,39 @@ function profile() {
   };
 }
 
+async function settings() {
+  const values = await cachedApi('/settings');
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Administrator</span><h2>Business settings</h2><p>Maintain the shop details used for internal records and reports.</p></div></section>
+    <section class="panel form-card"><form id="settingsForm">
+      <div class="row"><label>Shop name<input id="settingShopName" maxlength="120" value="${esc(values.shopName)}"></label>
+      <label>Business phone<input id="settingPhone" maxlength="100" value="${esc(values.phone)}"></label>
+      <label>Business email<input id="settingEmail" type="email" maxlength="254" value="${esc(values.email)}"></label></div>
+      <div class="row"><label>Address<input id="settingAddress" maxlength="500" value="${esc(values.address)}"></label>
+      <label>Opening hours<input id="settingHours" maxlength="200" value="${esc(values.openingHours)}"></label>
+      <button class="btn" type="submit">Save settings</button></div>
+    </form></section>`;
+  $('#settingsForm').onsubmit = async event => {
+    event.preventDefault();
+    try {
+      await api('/settings', 'PUT', {
+        shopName: $('#settingShopName').value,
+        phone: $('#settingPhone').value,
+        email: $('#settingEmail').value,
+        address: $('#settingAddress').value,
+        openingHours: $('#settingHours').value
+      });
+      invalidateApiCache();
+      toast('Business settings saved');
+    } catch (error) { toast(error.message, true); }
+  };
+}
+
 function goTab(name) {
-  if (currentUser && currentUser.role === 'CUSTOMER' && name === 'orders') name = 'orderHistory';
-  if (currentUser && currentUser.role === 'STAFF' && name === 'orders') name = 'sales';
+  if (currentUser && currentUser.role === 'STAFF'
+      && ['reorder', 'team', 'suppliers', 'messages', 'feedback', 'orders', 'settings'].includes(name)) {
+    toast('Administrator access is required for this section.', true);
+    name = 'overview';
+  }
   tab = name;
   document.querySelectorAll('nav button').forEach(b => {
     const active = b.dataset.t === name;
@@ -1126,7 +1146,6 @@ $('#logout').onclick = async () => {
     products = [];
     productsLoaded = false;
     invalidateApiCache();
-    authMode = 'login';
     render();
   } catch (e) { toast(e.message, true); }
 };
@@ -1218,7 +1237,7 @@ function renderStockNotifications(summary) {
   const notifications = summary.notifications || [];
   $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Inventory monitoring</span><h2>Stock alerts</h2>
     <p>${summary.unreadCount} unread alert${summary.unreadCount === 1 ? '' : 's'}. Alerts refresh from current inventory levels.</p></div>
-    <div class="page-actions"><button class="btn" data-go="reorder">Open restock page</button><button class="btn alt" data-go="overview">Back to dashboard</button></div></section>
+    <div class="page-actions">${currentUser.role === 'ADMIN' ? '<button class="btn" data-go="reorder">Open restock page</button>' : ''}<button class="btn alt" data-go="overview">Back to dashboard</button></div></section>
     <section class="panel"><div class="page-heading"><div><span class="eyebrow">Active notifications</span><h2>Products below minimum stock</h2>
       <p>Low, critical and out-of-stock conditions are based on each product’s configured minimum level.</p></div></div>
       <div id="stockNotificationsList">${renderStockAlertRows(notifications)}</div></section>`;
@@ -1236,15 +1255,32 @@ async function stockNotifications() {
 async function overview() {
   const version = renderVersion;
   $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Inventory dashboard</span><h2>Your stock, at a glance.</h2><p>Loading your latest stock and sales details…</p></div></section><div class="empty-state">Preparing dashboard insights…</div>`;
-  const [r, suggestions, stockAlertSummary] = await Promise.all([
-    cachedApi('/report'), cachedApi('/suggestions'), api('/notifications')
+  const [r, stockAlertSummary] = await Promise.all([
+    cachedApi('/dashboard'), api('/notifications')
   ]);
   if (version !== renderVersion || tab !== 'overview') return;
   updateStockAlertDisplay(stockAlertSummary);
-  const max = Math.max(1, ...r.topSellers.map(t => t.units));
-  const healthy = suggestions.filter(s => s.status === 'OK').length;
-  const low = suggestions.filter(s => s.status === 'LOW').length;
-  const out = suggestions.filter(s => s.status === 'OUT').length;
+  const topSellers = r.topSellers || [];
+  const byCategory = r.byCategory || {};
+  const max = Math.max(1, ...topSellers.map(t => t.units));
+  const healthy = products.filter(p => p.quantity > p.reorderLevel).length;
+  const low = products.filter(p => p.quantity > 0 && p.quantity <= p.reorderLevel).length;
+  const out = products.filter(p => p.quantity === 0).length;
+  const summaryStats = currentUser.role === 'ADMIN'
+    ? `<div class="stat"><b>${r.totalProducts}</b><span>Total products</span></div>
+      <div class="stat"><b>${r.totalStock}</b><span>Total stock units</span></div>
+      <div class="stat"><b>${money(r.stockValue)}</b><span>Inventory purchase value</span></div>
+      <div class="stat"><b>${money(r.todaySales.revenue)}</b><span>Today's sales</span></div>
+      <div class="stat"><b>${money(r.monthlySales.revenue)}</b><span>Monthly sales</span></div>
+      <div class="stat"><b>${money(r.revenue)}</b><span>Total revenue</span></div>
+      <div class="stat"><b>${low}</b><span>Low / critical stock</span></div>
+      <div class="stat"><b>${r.outOfStock}</b><span>Out of stock</span></div>
+      <div class="stat"><b>${r.pendingRestock}</b><span>Pending restocks</span></div>`
+    : `<div class="stat"><b>${r.totalProducts}</b><span>Total products</span></div>
+      <div class="stat"><b>${r.totalStock}</b><span>Total stock units</span></div>
+      <div class="stat"><b>${low}</b><span>Low / critical stock</span></div>
+      <div class="stat"><b>${r.outOfStock}</b><span>Out of stock</span></div>
+      <div class="stat"><b>${money(r.todaySales.revenue)}</b><span>Today's sales</span></div>`;
   const selectedProductExists = products.some(product => String(product.id) === forecastProductSelection);
   if (!selectedProductExists) forecastProductSelection = products.length ? String(products[0].id) : '';
   const forecastOptions = products.map(product =>
@@ -1255,17 +1291,10 @@ async function overview() {
     <p>Monitor inventory health, sales performance and the next actions that keep your shelves ready.</p></div>
     <div class="page-actions"><button class="btn" data-go="products">Manage inventory</button><button class="btn alt" data-go="sell">Record a sale</button></div>
   </section>
-  <div class="stats">
-    <div class="stat"><b>${r.totalProducts}</b><span>Products</span></div>
-    <div class="stat"><b>${r.totalStock}</b><span>Stock quantity</span></div>
-    <div class="stat"><b>${money(r.stockValue)}</b><span>Stock value</span></div>
-    <div class="stat"><b>${r.lowStock}</b><span>Items low or out of stock</span></div>
-    <div class="stat"><b>${money(r.revenue)}</b><span>Total revenue (${r.unitsSold} units)</span></div>
-    <div class="stat"><b>${r.totalOrders}</b><span>Total orders</span></div>
-  </div>
+  <div class="stats">${summaryStats}</div>
   <section class="panel">
     <div class="page-heading"><div><span class="eyebrow">Stock health</span><h2>Know where to focus</h2><p>A quick status check across your current catalog.</p></div>
-    <button class="btn alt" data-go="reorder">View restock suggestions</button></div>
+    ${currentUser.role === 'ADMIN' ? '<button class="btn alt" data-go="reorder">View restock suggestions</button>' : ''}</div>
     <div class="health-grid">
       <div class="health-card ok"><strong>${healthy}</strong><span>Healthy items</span></div>
       <div class="health-card low"><strong>${low}</strong><span>Running low</span></div>
@@ -1274,26 +1303,36 @@ async function overview() {
   </section>
   <div class="dashboard-columns">
     <section class="panel"><span class="eyebrow">Sales performance</span><h2>Top sellers</h2>
-    ${r.topSellers.length ? r.topSellers.map(t => `<div class="rank-row"><div class="rank-label"><span>${productIdentity(products.find(p => p.name === t.name) || {name:t.name})}</span><span>${t.units} units · ${money(t.revenue)}</span></div><div class="bar" style="width:${t.units / max * 100}%"></div></div>`).join('') : '<div class="empty-state">No sales yet. Record a sale to see your top sellers here.</div>'}
+    ${topSellers.length ? topSellers.map(t => `<div class="rank-row"><div class="rank-label"><span>${productIdentity(products.find(p => p.name === t.name) || {name:t.name})}</span><span>${t.units} units · ${money(t.revenue)}</span></div><div class="bar" style="width:${t.units / max * 100}%"></div></div>`).join('') : '<div class="empty-state">No sales summary is available.</div>'}
     </section>
     <section class="panel"><span class="eyebrow">Catalog mix</span><h2>Products by category</h2>
-    ${Object.keys(r.byCategory).length ? `<div class="category-list">${Object.entries(r.byCategory).map(([k, v]) => `<span class="category-chip">${esc(k)} <b>${v}</b></span>`).join('')}</div>` : '<div class="empty-state">Add products to see your category mix.</div>'}
+    ${Object.keys(byCategory).length ? `<div class="category-list">${Object.entries(byCategory).map(([k, v]) => `<span class="category-chip">${esc(k)} <b>${v}</b></span>`).join('')}</div>` : '<div class="empty-state">No category summary is available.</div>'}
     <div class="page-actions" style="margin-top:18px"><button class="btn alt" data-go="products">Browse inventory</button></div>
     </section>
+  </div>
+  <div class="dashboard-columns${currentUser.role === 'ADMIN' ? '' : ' single'}">
+    <section class="panel"><span class="eyebrow">Recent sales</span><h2>Latest transactions</h2>
+    ${r.recentSales.length ? `<div class="wrap"><table><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Total</th></tr></thead><tbody>
+      ${r.recentSales.map(sale => `<tr><td>${esc(sale.date)}</td><td>${esc(sale.productName)}</td><td>${sale.quantity}</td><td>${money(sale.total)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty-state">No recorded sales yet.</div>'}
+    </section>
+    ${currentUser.role === 'ADMIN' ? `<section class="panel"><span class="eyebrow">Restock activity</span><h2>Recent restocks</h2>
+      ${r.recentRestocks.length ? `<div class="wrap"><table><thead><tr><th>Date</th><th>Product</th><th>Supplier</th><th>Qty</th><th>Status</th></tr></thead><tbody>
+      ${r.recentRestocks.map(item => `<tr><td>${esc(item.restockDate)}</td><td>${esc(item.productName)}</td><td>${esc(item.supplierName)}</td><td>${item.quantity}</td><td>${esc(item.status)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty-state">No restock activity yet.</div>'}
+    </section>` : ''}
   </div>
   <section class="panel">
     <div class="page-heading"><div><span class="eyebrow">Automatic inventory monitoring</span><h2>Low-stock alerts</h2>
       <p>Unread alerts: <span id="dashboardUnreadCount">${stockAlertSummary.unreadCount}</span> · refreshed from current stock levels.</p></div>
-      <div class="page-actions"><button class="btn alt" data-go="notifications">View all alerts</button><button class="btn" data-go="reorder">Open restock page</button></div></div>
+      <div class="page-actions"><button class="btn alt" data-go="notifications">View all alerts</button>${currentUser.role === 'ADMIN' ? '<button class="btn" data-go="reorder">Open restock page</button>' : ''}</div></div>
     <div id="dashboardStockAlerts">${renderStockAlertRows(stockAlertSummary.notifications.slice(0, 5))}</div>
   </section>
-  <section class="panel">
+  ${currentUser.role === 'ADMIN' ? `<section class="panel">
     <div class="page-heading"><div><span class="eyebrow">Demand planning</span><h2>Demand forecasting</h2>
       <p>Historical daily sales, recent sales and weighted moving-average estimates for an individual product.</p></div></div>
     <div class="forecast-controls"><label for="forecastProduct">Select product</label>
       <select id="forecastProduct" ${products.length ? '' : 'disabled'}>${forecastOptions || '<option value="">No products available</option>'}</select></div>
     <div id="forecastResults" aria-live="polite"><div class="empty-state">Select a product to load the forecast.</div></div>
-  </section>`;
+  </section>` : ''}`;
   setupAlertReadButtons();
   const forecastProduct = $('#forecastProduct');
   if (forecastProduct) {
@@ -1333,7 +1372,7 @@ function viewProducts() {
     <input id="n" placeholder="Name"><input id="c" placeholder="Category">
     <select id="t"><option value="GENERAL">General</option><option value="PERISHABLE">Perishable (3-day lead time)</option><option value="ELECTRONIC">Electronic (14-day lead time)</option></select>
   </div><div class="row">
-    <input id="p" type="number" min="0" step="0.01" placeholder="Price"><input id="qt" type="number" min="0" placeholder="Opening stock"><input id="rl" type="number" min="0" placeholder="Reorder level">
+    <input id="p" type="number" min="0" step="0.01" placeholder="Selling price"><input id="purchasePrice" type="number" min="0" step="0.01" placeholder="Purchase price"><input id="qt" type="number" min="0" placeholder="Opening stock"><input id="rl" type="number" min="0" placeholder="Minimum stock">
     <button class="btn" id="add">Add product</button>
   </div></div>` : ''}`;
   $('#sort').value = sort;
@@ -1345,9 +1384,13 @@ function viewProducts() {
     if (sort === 'name') list.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
     else if (sort === 'quantity') list.sort((a, b) => a.quantity - b.quantity);
     else if (sort === 'price') list.sort((a, b) => a.price - b.price);
-    $('#plist').innerHTML = list.length ? `<table><tr><th>Name</th><th>Category</th><th>Type</th><th>Price</th><th>Stock</th><th>Reorder at</th><th></th></tr>
-    ${list.map(p => `<tr><td>${productIdentity(p)}</td><td>${esc(p.category)}</td><td>${p.type.toLowerCase()}</td><td>${money(p.price)}</td><td>${p.quantity}</td><td>${p.reorderLevel}</td>
-    <td><button class="btn sm alt" data-details="${p.id}">Details</button>${canManageProducts ? ` <button class="btn sm alt" data-edit="${p.id}">Edit</button> <button class="btn sm alt" data-in="${p.id}">Add stock</button> <button class="btn sm del" data-del="${p.id}">Delete</button>` : ''}</td></tr>`).join('')}</table>` : '<div class="empty">No products match your search.</div>';
+    $('#plist').innerHTML = list.length ? `<table><tr><th>ID</th><th>Name</th><th>Category</th><th>Quantity</th><th>Selling price</th><th>Purchase price</th><th>Stock status</th><th></th></tr>
+    ${list.map(p => {
+      const status = p.quantity === 0 ? 'OUT' : p.quantity <= Math.ceil(p.reorderLevel / 2) ? 'CRITICAL' : p.quantity <= p.reorderLevel ? 'LOW' : 'OK';
+      return `<tr><td>${p.id}</td><td>${productIdentity(p)}</td><td>${esc(p.category)}</td><td>${p.quantity}</td><td>${money(p.price)}</td><td>${p.purchasePrice > 0 ? money(p.purchasePrice) : '—'}</td>
+      <td><span class="tag ${status === 'OUT' ? 'OUT' : status === 'OK' ? 'OK' : 'LOW'}">${status === 'OUT' ? 'Out of stock' : status === 'CRITICAL' ? 'Critical' : status === 'LOW' ? 'Low stock' : 'In stock'}</span></td>
+      <td><button class="btn sm alt" data-details="${p.id}">Details</button>${canManageProducts ? ` <button class="btn sm alt" data-edit="${p.id}">Edit</button> <button class="btn sm del" data-del="${p.id}">Delete</button>` : ''}</td></tr>`;
+    }).join('')}</table>` : '<div class="empty">No products match your search.</div>';
     document.querySelectorAll('[data-details]').forEach(b => b.onclick = () => {
       const p = products.find(item => item.id === +b.dataset.details);
       if (p) toast(`${p.name} · ${p.category} · ${money(p.price)} · ${p.quantity} in stock · reorder at ${p.reorderLevel}`);
@@ -1359,22 +1402,19 @@ function viewProducts() {
       if (name === null) return;
       const category = prompt('Category', p.category);
       if (category === null) return;
-      const price = prompt('Unit price', p.price);
+      const price = prompt('Selling price', p.price);
       if (price === null) return;
-      const quantity = prompt('Stock quantity', p.quantity);
-      if (quantity === null) return;
+      const purchasePrice = prompt('Purchase price (0 if unknown)', p.purchasePrice || 0);
+      if (purchasePrice === null) return;
       const reorderLevel = prompt('Reorder level', p.reorderLevel);
       if (reorderLevel === null) return;
       act(() => api(`/products/${p.id}`, 'PUT', {
-        name, category, type: p.type, price: Number(price), quantity: Number(quantity), reorderLevel: Number(reorderLevel)
+        name, category, type: p.type, price: Number(price), purchasePrice: Number(purchasePrice),
+        quantity: p.quantity, reorderLevel: Number(reorderLevel)
       }), 'Product updated');
     });
-    document.querySelectorAll('[data-in]').forEach(b => b.onclick = () => {
-      const n = parseInt(prompt('How many units arrived?', '10'));
-      if (n > 0) act(() => api(`/products/${b.dataset.in}/stock`, 'POST', {quantity: n}), 'Stock added');
-    });
     document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-      if (confirm('Delete this product and its sales history?')) act(() => api('/products/' + b.dataset.del, 'DELETE'), 'Product deleted');
+      if (confirm('Delete this product? Historical transactions are never deleted.')) act(() => api('/products/' + b.dataset.del, 'DELETE'), 'Product deleted');
     });
   };
   $('#q').oninput = e => { q = e.target.value; load(); };
@@ -1383,7 +1423,8 @@ function viewProducts() {
   if (canManageProducts) {
     $('#add').onclick = () => act(() => api('/products', 'POST', {
       name: $('#n').value, category: $('#c').value, type: $('#t').value,
-      price: parseFloat($('#p').value) || 0, quantity: parseInt($('#qt').value) || 0, reorderLevel: parseInt($('#rl').value) || 0}), 'Product added');
+      price: parseFloat($('#p').value) || 0, purchasePrice: parseFloat($('#purchasePrice').value) || 0,
+      quantity: parseInt($('#qt').value) || 0, reorderLevel: parseInt($('#rl').value) || 0}), 'Product added');
   }
   load();
 }
@@ -1397,12 +1438,13 @@ async function suppliers() {
       <div class="row"><input id="supplierAddress" placeholder="Address" maxlength="500"><input id="supplierProducts" placeholder="Products supplied" maxlength="1000">
       <button class="btn" type="submit">Save supplier</button><button class="btn alt" id="cancelSupplierEdit" type="button" hidden>Cancel edit</button></div>
     </form></section>
-    <section class="panel"><div class="row"><input id="supplierSearch" placeholder="Search supplier"></div><div class="wrap" id="supplierList"></div></section>`;
+    <section class="panel"><div class="row"><input id="supplierSearch" placeholder="Search supplier"></div><div class="wrap" id="supplierList"></div></section>
+    <section class="panel" id="supplierPurchases"><div class="empty">Choose a supplier to view its restock purchase history.</div></section>`;
   let editingId = null;
   const renderSuppliers = rows => {
     $('#supplierList').innerHTML = rows.length ? `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Products supplied</th><th>Address</th><th></th></tr></thead><tbody>
       ${rows.map(supplier => `<tr><td>${esc(supplier.name)}</td><td>${esc(supplier.email)}</td><td>${esc(supplier.phone)}</td><td>${esc(supplier.productsSupplied)}</td><td>${esc(supplier.address)}</td>
-      <td><button class="btn sm alt" data-supplier-edit="${supplier.id}">Edit</button> <button class="btn sm del" data-supplier-delete="${supplier.id}">Delete</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No suppliers found.</div>';
+      <td><button class="btn sm alt" data-supplier-edit="${supplier.id}">Edit</button> <button class="btn sm alt" data-supplier-history="${supplier.id}">Purchase history</button> <button class="btn sm del" data-supplier-delete="${supplier.id}">Delete</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No suppliers found.</div>';
     rows.forEach(supplier => {
       const edit = document.querySelector(`[data-supplier-edit="${supplier.id}"]`);
       edit.onclick = () => {
@@ -1417,6 +1459,15 @@ async function suppliers() {
       };
       document.querySelector(`[data-supplier-delete="${supplier.id}"]`).onclick = () => {
         if (confirm(`Delete supplier ${supplier.name}?`)) act(() => api(`/suppliers/${supplier.id}`, 'DELETE'), 'Supplier deleted');
+      };
+      document.querySelector(`[data-supplier-history="${supplier.id}"]`).onclick = async () => {
+        try {
+          const history = await cachedApi(`/suppliers/${supplier.id}/restocks`);
+          $('#supplierPurchases').innerHTML = `<h3>Purchase history · ${esc(supplier.name)}</h3>${history.length
+            ? `<div class="wrap"><table><thead><tr><th>Date</th><th>Product</th><th>Quantity</th><th>Unit cost</th><th>Total</th><th>Status</th></tr></thead><tbody>${history.map(item =>
+              `<tr><td>${esc(item.restockDate)}</td><td>${esc(item.productName)}</td><td>${item.quantity}</td><td>${money(item.unitCost)}</td><td>${money(item.totalCost)}</td><td>${esc(item.status)}</td></tr>`).join('')}</tbody></table></div>`
+            : '<div class="empty-state">No purchase records for this supplier.</div>'}`;
+        } catch (error) { toast(error.message, true); }
       };
     });
   };
@@ -1512,13 +1563,7 @@ async function orderHistory() {
     <section class="panel table-panel wrap">${list.length ? `<table><thead><tr><th>Order ID</th><th>Date</th><th>Products and quantity</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>
       ${list.map(order => `<tr><td>${esc(order.orderNumber)}</td><td>${esc(order.createdAt)}</td>
       <td>${order.items.map(item => `${esc(item.productName)} × ${item.quantity}`).join('<br>')}</td><td>${money(order.total)}</td><td>${esc(order.status)}</td>
-      <td><button class="btn sm alt" data-order-details="${esc(order.orderNumber)}">Details</button> <button class="btn sm" data-order-receipt="${esc(order.orderNumber)}">Download receipt</button></td></tr>`).join('')}</tbody></table>` : `<div class="empty-state">You have not placed any orders yet. Your real orders and receipts will appear here after checkout.</div>
-      <section class="sample-history"><div class="sample-history-head"><h3>Example order history</h3><span class="tag LOW">Preview only</span></div>
-        <p class="sample-history-note">Illustrative examples only — these orders were not placed or saved.</p>
-        <div class="wrap"><table><thead><tr><th>Example order</th><th>Date</th><th>Products</th><th>Total</th><th>Example status</th></tr></thead><tbody>
-          <tr><td>DEMO-ORDER-01</td><td>Example date</td><td>Notebook × 2</td><td>${money(120)}</td><td>Delivered</td></tr>
-          <tr><td>DEMO-ORDER-02</td><td>Example date</td><td>Blue Pen × 3, Pencil × 2</td><td>${money(40)}</td><td>Processing</td></tr>
-        </tbody></table></div></section>`}</section>`;
+      <td><button class="btn sm alt" data-order-details="${esc(order.orderNumber)}">Details</button> <button class="btn sm" data-order-receipt="${esc(order.orderNumber)}">Download receipt</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No legacy order records are available.</div>'}</section>`;
   list.forEach(order => {
     document.querySelector(`[data-order-details="${order.orderNumber}"]`).onclick = () => {
       alert(`${order.orderNumber}\n${order.items.map(item => `${item.productName} × ${item.quantity} @ ${money(item.unitPrice)}`).join('\n')}\nTotal: ${money(order.total)}\nStatus: ${order.status}`);
@@ -1670,29 +1715,58 @@ function sell() {
 }
 
 async function reorder() {
-  const canReceiveStock = currentUser.role === 'ADMIN';
   const version = renderVersion;
-  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Restock planning</span><h2>Stay ahead of demand.</h2><p>Suggestions use recent sales, supplier lead time and a seven-day buffer to help you plan orders.</p></div></section><div class="empty-state">Loading restock suggestions…</div>`;
-  const [sug, reqs] = await Promise.all([cachedApi('/suggestions'), cachedApi('/requests')]);
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Restock management</span><h2>Purchase and receive stock</h2><p>Pending restocks do not affect on-hand quantity. Inventory updates exactly once when items are received.</p></div></section><div class="empty-state">Loading restock records…</div>`;
+  const [suggestions, suppliers, records] = await Promise.all([
+    cachedApi('/suggestions'), cachedApi('/suppliers'), cachedApi('/restocks')
+  ]);
   if (version !== renderVersion || tab !== 'reorder') return;
-  const low = sug.filter(s => s.status === 'LOW').length;
-  const out = sug.filter(s => s.status === 'OUT').length;
+  const low = suggestions.filter(s => s.status === 'LOW').length;
+  const out = suggestions.filter(s => s.status === 'OUT').length;
+  const productOptions = products.map(p => `<option value="${p.id}">${esc(p.name)} · ${p.quantity} available</option>`).join('');
+  const supplierOptions = suppliers.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
   $('#view').innerHTML = `<section class="page-heading">
-    <div><span class="eyebrow">Restock planning</span><h2>Stay ahead of demand.</h2><p>Suggestions use recent sales, supplier lead time and a seven-day buffer to help you plan orders.</p></div>
+    <div><span class="eyebrow">Restock management</span><h2>Purchase and receive stock</h2><p>Restock suggestions are based on current inventory and historical sales.</p></div>
     <div class="page-actions"><button class="btn alt" data-go="overview">Open dashboard</button></div>
   </section>
-  <div class="status-summary"><span class="tag LOW">${low} running low</span><span class="tag OUT">${out} out of stock</span><span class="tag OK">${reqs.length} pending requests</span></div>
+  <div class="status-summary"><span class="tag LOW">${low} running low</span><span class="tag OUT">${out} out of stock</span><span class="tag OK">${records.filter(r => r.status === 'PENDING').length} pending deliveries</span></div>
+  <section class="panel form-card"><h3>Create a restock record</h3><form id="restockForm">
+    <div class="row"><label>Product<select id="restockProduct" required>${productOptions || '<option value="">No products</option>'}</select></label>
+    <label>Quantity<input id="restockQuantity" type="number" min="1" step="1" required></label>
+    <label>Supplier<select id="restockSupplier" required>${supplierOptions || '<option value="">Add a supplier first</option>'}</select></label>
+    <label>Purchase cost / unit<input id="restockCost" type="number" min="0" step="0.01" required></label>
+    <label>Restock date<input id="restockDate" type="date" value="${new Date().toISOString().slice(0, 10)}" required></label>
+    <button class="btn" type="submit" ${!products.length || !suppliers.length ? 'disabled' : ''}>Save pending restock</button></div>
+    <p class="empty">The stock balance changes only after you confirm receipt.</p></form></section>
+  <h3>Demand-based suggestions</h3>
   <div class="panel table-panel wrap"><table><tr><th>Product</th><th>Status</th><th>In stock</th><th>Avg sold / day</th><th>Days left</th><th>Suggested order</th><th></th></tr>
-  ${sug.length ? sug.map(s => `<tr><td>${productIdentity(products.find(p => p.id === s.productId) || {name:s.name})}</td><td><span class="tag ${s.status}">${s.status === 'OUT' ? 'Out of stock' : s.status === 'LOW' ? 'Low' : 'OK'}</span></td>
+  ${suggestions.length ? suggestions.map(s => `<tr><td>${productIdentity(products.find(p => p.id === s.productId) || {name:s.name})}</td><td><span class="tag ${s.status}">${s.status === 'OUT' ? 'Out of stock' : s.status === 'LOW' ? 'Low' : 'OK'}</span></td>
   <td>${s.quantity}</td><td>${s.avgDailySales}</td><td>${s.daysLeft >= 999 ? '–' : s.daysLeft}</td><td>${s.suggestedOrder || '–'}</td>
-  <td>${s.suggestedOrder ? `<button class="btn sm" data-rq="${s.productId}" data-n="${s.suggestedOrder}">Queue request</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="7"><div class="empty-state">Add products to get restock suggestions.</div></td></tr>'}</table></div>
-  <h3>Pending requests <span style="color:var(--mute);font-weight:400">(oldest first)</span></h3>
-  <div class="panel">${reqs.length ? `<table><tr><th>#</th><th>Product</th><th>Quantity</th><th>Requested</th></tr>
-  ${reqs.map(r => `<tr><td>${r.id}</td><td>${productIdentity(products.find(p => p.name === r.productName) || {name:r.productName})}</td><td>${r.quantity}</td><td>${r.requestedAt}</td></tr>`).join('')}</table>
-  ${canReceiveStock ? '<div class="row" style="margin:12px 0 0"><button class="btn" id="ful">Mark oldest request as received</button></div>' : ''}` : '<div class="empty">Nothing pending. Queue a request from the table above.</div>'}</div>`;
-  document.querySelectorAll('[data-rq]').forEach(b => b.onclick = () =>
-    act(() => api('/requests', 'POST', {productId: +b.dataset.rq, quantity: +b.dataset.n}), 'Request queued'));
-  const f = $('#ful'); if (f) f.onclick = () => act(() => api('/requests/fulfil', 'POST'), 'Stock received and added');
+  <td>${s.suggestedOrder ? `<button class="btn sm alt" data-fill-restock="${s.productId}" data-quantity="${s.suggestedOrder}">Use quantity</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="7"><div class="empty-state">No product records are available.</div></td></tr>'}</table></div>
+  <h3>Restock history</h3><div class="panel table-panel wrap"><table><thead><tr><th>ID</th><th>Date</th><th>Product</th><th>Supplier</th><th>Quantity</th><th>Unit cost</th><th>Total cost</th><th>Status</th><th></th></tr></thead><tbody>
+  ${records.length ? records.map(r => `<tr><td>${r.id}</td><td>${esc(r.restockDate)}</td><td>${esc(r.productName)}</td><td>${esc(r.supplierName)}</td><td>${r.quantity}</td><td>${money(r.unitCost)}</td><td>${money(r.totalCost)}</td><td>${esc(r.status)}</td><td>${r.status === 'PENDING' ? `<button class="btn sm" data-receive-restock="${r.id}">Confirm received</button>` : '—'}</td></tr>`).join('') : '<tr><td colspan="9"><div class="empty-state">No restock transactions have been recorded.</div></td></tr>'}</tbody></table></div>`;
+  $('#restockProduct').onchange = () => {
+    const product = products.find(p => p.id === +$('#restockProduct').value);
+    $('#restockCost').value = product && product.purchasePrice ? product.purchasePrice : '';
+  };
+  document.querySelectorAll('[data-fill-restock]').forEach(button => button.onclick = () => {
+    $('#restockProduct').value = button.dataset.fillRestock;
+    $('#restockQuantity').value = button.dataset.quantity;
+    $('#restockProduct').dispatchEvent(new Event('change'));
+    $('#restockForm').scrollIntoView({behavior: 'smooth'});
+  });
+  document.querySelectorAll('[data-receive-restock]').forEach(button => button.onclick = () =>
+    act(() => api(`/restocks/${button.dataset.receiveRestock}/receive`, 'POST'), 'Restock received and inventory updated'));
+  $('#restockForm').onsubmit = event => {
+    event.preventDefault();
+    act(() => api('/restocks', 'POST', {
+      productId: +$('#restockProduct').value,
+      quantity: +$('#restockQuantity').value,
+      supplierId: +$('#restockSupplier').value,
+      unitCost: Number($('#restockCost').value),
+      restockDate: $('#restockDate').value
+    }), 'Pending restock saved');
+  };
 }
 
 async function sales() {
@@ -1726,13 +1800,7 @@ async function sales() {
     $('#salesList').innerHTML = filtered.length ? `<table><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Total</th></tr></thead><tbody>
       ${filtered.map(sale => `<tr><td>${esc(sale.date)}</td><td>${productIdentity(products.find(p => p.name === sale.productName) || {name:sale.productName})}</td><td>${sale.quantity}</td><td>${money(sale.total)}</td></tr>`).join('')}</tbody></table>` :
       `<div class="empty-state">${list.length ? 'No sales match these filters. Adjust your search or date range.' : 'No sales yet. Record your first sale to start building a history.'}</div>
-      ${list.length ? '' : `<section class="sample-history"><div class="sample-history-head"><h3>Example sales history</h3><span class="tag LOW">Preview only</span></div>
-        <p class="sample-history-note">Illustrative examples only — these are not saved transactions and are excluded from totals and exports.</p>
-        <div class="wrap"><table><thead><tr><th>Example date</th><th>Product</th><th>Qty</th><th>Example total</th></tr></thead><tbody>
-          <tr><td>Example date</td><td>Notebook</td><td>2</td><td>${money(120)}</td></tr>
-          <tr><td>Example date</td><td>Blue Pen</td><td>5</td><td>${money(50)}</td></tr>
-          <tr><td>Example date</td><td>Wireless Mouse</td><td>1</td><td>${money(450)}</td></tr>
-        </tbody></table></div></section>`}`;
+      ''}`;
   };
   ['salesSearch', 'salesFrom', 'salesTo'].forEach(id => $('#' + id).oninput = draw);
   $('#clearSalesFilters').onclick = () => {

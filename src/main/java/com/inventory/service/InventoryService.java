@@ -4,8 +4,8 @@ import com.inventory.db.ProductDao;
 import com.inventory.db.SaleDao;
 import com.inventory.db.SupplierDao;
 import com.inventory.db.OrderDao;
+import com.inventory.db.RestockDao;
 import com.inventory.exception.InventoryException;
-import com.inventory.exception.OutOfStockException;
 import com.inventory.model.*;
 import com.inventory.model.Supplier;
 
@@ -21,6 +21,7 @@ public class InventoryService {
     private final SaleDao saleDao = new SaleDao();
     private final SupplierDao supplierDao = new SupplierDao();
     private final OrderDao orderDao = new OrderDao();
+    private final RestockDao restockDao = new RestockDao();
     private final DemandEstimator estimator = new DemandEstimator();
     private final ForecastService forecastService = new ForecastService();
     private final StockAlertService stockAlertService = new StockAlertService();
@@ -47,24 +48,30 @@ public class InventoryService {
         return list;
     }
 
-    public Product addProduct(String type, String name, String category, double price, int qty, int reorder) {
+    public Product addProduct(String type, String name, String category, double price, double purchasePrice,
+                              int qty, int reorder) {
         if (name == null || name.isBlank()) throw new InventoryException("Product name is required");
-        if (!Double.isFinite(price) || price < 0 || qty < 0 || reorder < 0) {
-            throw new InventoryException("Price must be finite and non-negative; quantity and reorder level cannot be negative");
+        if (!Double.isFinite(price) || price < 0 || !Double.isFinite(purchasePrice) || purchasePrice < 0 || qty < 0 || reorder < 0) {
+            throw new InventoryException("Prices must be finite and non-negative; quantity and reorder level cannot be negative");
         }
-        Product p = ProductFactory.create(0, type, name.trim(), category == null ? "" : category.trim(), price, qty, reorder);
+        Product p = ProductFactory.create(0, type, name.trim(), category == null ? "" : category.trim(),
+            price, purchasePrice, qty, reorder);
         int id = productDao.insert(p);
         return productDao.findById(id);
     }
 
-    public Product updateProduct(int id, String type, String name, String category, double price, int qty, int reorder) {
+    public Product updateProduct(int id, String type, String name, String category, double price,
+                                 double purchasePrice, int qty, int reorder) {
         if (name == null || name.isBlank()) throw new InventoryException("Product name is required");
-        if (!Double.isFinite(price) || price < 0 || qty < 0 || reorder < 0) {
-            throw new InventoryException("Price must be finite and non-negative; quantity and reorder level cannot be negative");
+        if (!Double.isFinite(price) || price < 0 || !Double.isFinite(purchasePrice) || purchasePrice < 0 || qty < 0 || reorder < 0) {
+            throw new InventoryException("Prices must be finite and non-negative; quantity and reorder level cannot be negative");
         }
-        productDao.findById(id);
+        Product existing = productDao.findById(id);
+        if (qty != existing.getQuantity()) {
+            throw new InventoryException("Use a sale or a received restock to change available stock");
+        }
         Product updated = ProductFactory.create(id, type, name.trim(),
-            category == null ? "" : category.trim(), price, qty, reorder);
+            category == null ? "" : category.trim(), price, purchasePrice, qty, reorder);
         productDao.update(updated);
         return productDao.findById(id);
     }
@@ -86,6 +93,30 @@ public class InventoryService {
     public void deleteSupplier(int id) {
         if (id <= 0) throw new InventoryException("Invalid supplier ID");
         supplierDao.delete(id);
+    }
+
+    public List<com.inventory.model.Restock> restocks(String status, Integer supplierId) {
+        if (status != null && !status.isBlank()
+                && !List.of("PENDING", "RECEIVED").contains(status.toUpperCase(Locale.ROOT))) {
+            throw new InventoryException("Restock status must be PENDING or RECEIVED");
+        }
+        if (supplierId != null && supplierId <= 0) throw new InventoryException("Invalid supplier ID");
+        return restockDao.findAll(status == null ? null : status.toUpperCase(Locale.ROOT), supplierId);
+    }
+
+    public com.inventory.model.Restock createRestock(int productId, int quantity, int supplierId,
+                                                     double unitCost, LocalDate restockDate) {
+        if (productId <= 0 || supplierId <= 0 || quantity <= 0 || !Double.isFinite(unitCost) || unitCost < 0) {
+            throw new InventoryException("Product, supplier, positive quantity, and valid purchase cost are required");
+        }
+        productDao.findById(productId);
+        return restockDao.create(productId, supplierId, quantity, unitCost,
+            restockDate == null ? LocalDate.now() : restockDate);
+    }
+
+    public com.inventory.model.Restock receiveRestock(long id) {
+        if (id <= 0) throw new InventoryException("Invalid restock ID");
+        return restockDao.receive(id);
     }
 
     private void validateSupplierEmail(String email) {
@@ -110,13 +141,7 @@ public class InventoryService {
     }
 
     public synchronized Sale sell(int id, int qty) {
-        if (qty <= 0) throw new InventoryException("Quantity must be positive");
-        Product p = productDao.findById(id);
-        if (p.getQuantity() < qty) throw new OutOfStockException(p.getName(), p.getQuantity(), qty);
-        productDao.updateQuantity(id, p.getQuantity() - qty);
-        double total = qty * p.getPrice();
-        saleDao.insert(id, qty, total, LocalDate.now());
-        return new Sale(0, id, p.getName(), qty, total, LocalDate.now().toString());
+        return saleDao.recordSale(id, qty, LocalDate.now());
     }
 
     public List<Sale> recentSales() { return saleDao.recent(50); }
@@ -170,12 +195,21 @@ public class InventoryService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("totalProducts", all.size());
         m.put("totalStock", all.stream().mapToInt(Product::getQuantity).sum());
-        m.put("stockValue", all.stream().mapToDouble(Product::stockValue).sum());
+        m.put("stockValue", all.stream().mapToDouble(Product::costValue).sum());
         m.put("lowStock", suggestions().stream().filter(s -> !s.status().equals("OK")).count());
         m.put("revenue", saleDao.totalRevenue());
         m.put("unitsSold", (int) saleDao.totalUnits());
         m.put("totalSales", saleDao.all().size());
         m.put("totalOrders", orderDao.findAll(null, null, null, null).size());
+        LocalDate today = LocalDate.now();
+        m.put("todaySales", saleDao.summary(today, today.plusDays(1)));
+        LocalDate month = today.withDayOfMonth(1);
+        m.put("monthlySales", saleDao.summary(month, month.plusMonths(1)));
+        List<com.inventory.model.Restock> allRestocks = restockDao.findAll(null, null);
+        m.put("pendingRestock", allRestocks.stream().filter(r -> "PENDING".equals(r.status())).count());
+        m.put("recentSales", saleDao.recent(5));
+        m.put("recentRestocks", allRestocks.stream().limit(5).toList());
+        m.put("outOfStock", all.stream().filter(p -> p.getQuantity() == 0).count());
         m.put("topSellers", saleDao.topSellers(5));
         List<Map<String, Object>> sellers = saleDao.topSellers(Integer.MAX_VALUE);
         m.put("leastSeller", sellers.isEmpty() ? null : sellers.get(sellers.size() - 1));

@@ -22,8 +22,8 @@ import java.util.Set;
 public class ChatbotService {
     public static final int MAX_MESSAGE_LENGTH = 500;
 
-    private static final String FALLBACK = "I can help with live product stock, prices, sales, restocking, " +
-        "and how to use the website. Try asking about a product or choose a suggested question.";
+    private static final String FALLBACK = "I can help with live shop inventory, sales, restocking, and business totals. " +
+        "Try asking about a product or choose a suggested question.";
     private static final Set<String> PRODUCT_QUERY_STOP_WORDS = Set.of(
         "a", "about", "all", "an", "and", "are", "available", "can", "cost", "do", "find", "for",
         "have", "how", "in", "is", "item", "items", "latest", "list", "look", "many", "me", "much",
@@ -56,6 +56,9 @@ public class ChatbotService {
 
         String question = normalize(message);
         boolean staff = "STAFF".equals(role) || "ADMIN".equals(role);
+        if ("STAFF".equals(role) && isAdminOnlyQuestion(question)) {
+            return new ChatbotResponse("Restock planning, demand forecasts, and business-wide revenue summaries are administrator-only.");
+        }
         String help = helpAnswer(question, staff);
         if (help != null) return new ChatbotResponse(help);
 
@@ -150,7 +153,7 @@ public class ChatbotService {
                 "delete product", "delete a product", "delete products")) {
             if (!staff) return "Product management is available to staff accounts. Customers can browse products in Shop.";
             if (containsAny(question, "edit product", "edit a product", "update product")) {
-                return "To edit a product, open Inventory, find its row, choose Edit, update the product details, and save.";
+                return "To edit a product, open Inventory and update its catalog details. Use sales or received restocks to change stock.";
             }
             if (containsAny(question, "delete product", "delete a product")) {
                 return "To delete a product, open Inventory and choose Delete on its row. Products in active customer orders cannot be deleted.";
@@ -159,14 +162,14 @@ public class ChatbotService {
         }
         if (containsAny(question, "record a sale", "record sale", "enter a sale", "how to sell", "how do i sell")) {
             if (!staff) return "Recording sales is available to staff accounts. You can place a customer order from Shop.";
-            return "Open Record a Sale, choose an in-stock product and quantity, review the total, then select Record sale. Stock updates when it is saved.";
+            return "Open Record a Sale, choose an in-stock product and quantity, review the total, then select Record sale. Stock and sales history update together.";
         }
         if (containsAny(question, "place an order", "place order", "checkout", "order a product") && howTo) {
-            return "Open Shop, add available products to your cart, adjust quantities, enter your name, and choose Place order. Your order and receipt will appear in My Orders.";
+            return "Customer checkout is disabled. For an in-person purchase, use Record a Sale to save the transaction and deduct stock.";
         }
         if (containsAny(question, "restock", "restocking", "restocked", "replenish", "reorder", "receive stock") && howTo) {
             if (!staff) return "Restock planning is available to staff accounts.";
-            return "Open Restock, review the suggested quantity, choose Queue request, then mark the oldest request as received when stock arrives.";
+            return "Open Restock, create a supplier-linked pending record, and confirm receipt only after the goods arrive.";
         }
         if (containsAny(question, "sales history", "check sales", "view sales") && howTo) {
             if (!staff) return "Sales History is available to staff accounts. Your personal purchases are under My Orders.";
@@ -174,7 +177,7 @@ public class ChatbotService {
         }
         if (containsAny(question, "dashboard") && howTo) {
             if (!staff) return "The Dashboard is available to staff accounts. Customers can browse Shop and track orders in My Orders.";
-            return "Open Dashboard to see stock health, inventory value, sales, top sellers, and category summaries.";
+            return "Open Dashboard to see stock health, inventory value, sales totals, restock status, and recent activity permitted for your role.";
         }
         return null;
     }
@@ -188,6 +191,14 @@ public class ChatbotService {
             "best seller", "sells the most", "sell the most", "sells most", "sell most", "highest selling",
             "most sold", "most popular product", "how many units should i order", "suggested order", "inventory value",
             "value of inventory", "stock value", "worth of my stock");
+    }
+
+    private boolean isAdminOnlyQuestion(String question) {
+        return containsAny(question, "restock", "restocking", "reorder", "replenishment", "forecast",
+            "demand", "monthly revenue", "revenue this month", "this month revenue", "monthly sales",
+            "all time sales", "all-time sales", "total sales", "overall sales", "total revenue",
+            "overall revenue", "top seller", "top selling",
+            "best selling", "best seller", "inventory value", "value of inventory", "stock value");
     }
 
     private boolean isRestockQuestion(String question) {

@@ -12,6 +12,61 @@ import java.util.List;
 public class SaleDao {
     public record Summary(long entries, long units, double revenue) {}
 
+    public Sale recordSale(int productId, int qty, LocalDate date) {
+        if (productId <= 0 || qty <= 0 || date == null) throw new InventoryException("A product and positive sale quantity are required");
+        try (Connection c = Database.get()) {
+            c.setAutoCommit(false);
+            try {
+                String name;
+                double price;
+                int available;
+                try (PreparedStatement ps = c.prepareStatement(
+                        "SELECT name,price,quantity FROM products WHERE id=? FOR UPDATE")) {
+                    ps.setInt(1, productId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new InventoryException("Product not found: " + productId);
+                        name = rs.getString("name");
+                        price = rs.getDouble("price");
+                        available = rs.getInt("quantity");
+                    }
+                }
+                if (qty > available) throw new com.inventory.exception.OutOfStockException(name, available, qty);
+                double total = qty * price;
+                if (!Double.isFinite(total)) throw new InventoryException("Sale total exceeds the supported range");
+                try (PreparedStatement ps = c.prepareStatement(
+                        "UPDATE products SET quantity=quantity-? WHERE id=? AND quantity>=?")) {
+                    ps.setInt(1, qty);
+                    ps.setInt(2, productId);
+                    ps.setInt(3, qty);
+                    if (ps.executeUpdate() != 1) throw new InventoryException("Stock changed while recording the sale; retry");
+                }
+                long saleId;
+                try (PreparedStatement ps = c.prepareStatement(
+                        "INSERT INTO sales(product_id,quantity,total,sale_date) VALUES(?,?,?,?)",
+                        Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setInt(1, productId);
+                    ps.setInt(2, qty);
+                    ps.setDouble(3, total);
+                    ps.setDate(4, Date.valueOf(date));
+                    ps.executeUpdate();
+                    try (ResultSet keys = ps.getGeneratedKeys()) {
+                        if (!keys.next()) throw new InventoryException("Could not retrieve sale ID");
+                        saleId = keys.getLong(1);
+                    }
+                }
+                c.commit();
+                return new Sale((int) saleId, productId, name, qty, total, date.toString());
+            } catch (SQLException | RuntimeException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        } catch (SQLException e) {
+            throw new InventoryException("Failed to record sale", e);
+        }
+    }
+
     public void insert(int productId, int qty, double total, LocalDate date) {
         String sql = "INSERT INTO sales(product_id,quantity,total,sale_date) VALUES(?,?,?,?)";
         try (Connection c = Database.get(); PreparedStatement ps = c.prepareStatement(sql)) {

@@ -79,7 +79,8 @@ public class AuthService {
         AuthDao.Account account = found.account();
         boolean validPassword = password != null && !password.isEmpty()
             && verifyPassword(password, found.passwordHash());
-        if (!account.active() || !validPassword) {
+        if (!account.active() || !validPassword
+                || (!"STAFF".equals(account.role()) && !"ADMIN".equals(account.role()))) {
             if ("STAFF".equals(account.role())) dao.recordLogin(account.id(), account.username(), false);
             throw invalidCredentials();
         }

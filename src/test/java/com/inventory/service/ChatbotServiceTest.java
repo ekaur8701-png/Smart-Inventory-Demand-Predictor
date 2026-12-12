@@ -37,7 +37,7 @@ class ChatbotServiceTest {
     @Test
     void recognizesLowStockAndRestockSynonymsFromLiveSuggestions() {
         ChatbotResponse low = service.respond("Which products are running out?", "STAFF");
-        ChatbotResponse restock = service.respond("What items need restocking?", "STAFF");
+        ChatbotResponse restock = service.respond("What items need restocking?", "ADMIN");
 
         assertTrue(low.reply().contains("Blue Pen"));
         assertTrue(low.reply().contains("8 in stock"));
@@ -65,7 +65,7 @@ class ChatbotServiceTest {
     void answersCatalogAndSalesHistoryQuestionsFromExistingDaos() {
         ChatbotResponse count = service.respond("How many products are available?", "CUSTOMER");
         ChatbotResponse products = service.respond("Show all products", "STAFF");
-        ChatbotResponse total = service.respond("Show total sales", "STAFF");
+        ChatbotResponse total = service.respond("Show total sales", "ADMIN");
         ChatbotResponse recent = service.respond("Show recent sales", "STAFF");
 
         assertTrue(count.reply().contains("3 products in the catalog; 2 currently have stock"));
@@ -77,10 +77,12 @@ class ChatbotServiceTest {
 
     @Test
     void explainsHowToRestockWithoutChangingInventory() {
-        ChatbotResponse response = service.respond("How do I restock?", "STAFF");
+        ChatbotResponse staffResponse = service.respond("How do I restock?", "STAFF");
+        ChatbotResponse adminResponse = service.respond("How do I restock?", "ADMIN");
 
-        assertTrue(response.reply().contains("Queue request"));
-        assertTrue(response.reply().contains("mark the oldest request as received"));
+        assertTrue(staffResponse.reply().contains("administrator-only"));
+        assertTrue(adminResponse.reply().contains("supplier-linked pending record"));
+        assertTrue(adminResponse.reply().contains("confirm receipt"));
     }
 
     @Test
