@@ -32,9 +32,14 @@ public class AuthService {
     private final AuthDao dao = new AuthDao();
 
     public Session createAccount(String email, String password) {
+        return createAccount(email, null, password);
+    }
+
+    public Session createAccount(String email, String displayName, String password) {
         String normalizedEmail = normalizeEmail(email);
         validatePassword(password);
-        dao.createUser(normalizedEmail, normalizedEmail, displayNameFromEmail(normalizedEmail),
+        String normalizedName = normalizeDisplayName(displayName, displayNameFromEmail(normalizedEmail));
+        dao.createUser(normalizedEmail, normalizedEmail, normalizedName,
             hashPassword(password), "CUSTOMER");
         return createSession(normalizedEmail);
     }
@@ -80,7 +85,8 @@ public class AuthService {
         boolean validPassword = password != null && !password.isEmpty()
             && verifyPassword(password, found.passwordHash());
         if (!account.active() || !validPassword
-                || (!"STAFF".equals(account.role()) && !"ADMIN".equals(account.role()))) {
+                || (!"CUSTOMER".equals(account.role()) && !"STAFF".equals(account.role())
+                    && !"ADMIN".equals(account.role()))) {
             if ("STAFF".equals(account.role())) dao.recordLogin(account.id(), account.username(), false);
             throw invalidCredentials();
         }
@@ -108,9 +114,20 @@ public class AuthService {
         }
     }
 
+    public void requireCustomer(User user) {
+        if (!"CUSTOMER".equals(user.role())) {
+            throw new AuthenticationException(403, "Customer access is required for this operation");
+        }
+    }
+
     public List<AuthDao.Account> staffAccounts(User user) {
         requireAdmin(user);
         return dao.findStaffAccounts();
+    }
+
+    public List<AuthDao.Account> customerAccounts(User user) {
+        requireAdmin(user);
+        return dao.findCustomerAccounts();
     }
 
     public AuthDao.Account updateStaffAccount(User actor, int userId, String username,

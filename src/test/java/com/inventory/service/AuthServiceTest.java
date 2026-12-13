@@ -78,11 +78,21 @@ class AuthServiceTest {
     }
 
     @Test
-    void customerAccountsCannotAuthenticateToTheInternalInventoryApplication() {
+    void customersCanRegisterAndKeepUsingTheirOwnAuthenticatedSession() {
         AuthService auth = new AuthService();
-        auth.createAccount("legacy-customer@example.test", "CustomerPassword123");
+        AuthService.Session registered = auth.createAccount(
+            "customer@example.test", "Registered Customer", "CustomerPassword123");
 
+        assertEquals("CUSTOMER", registered.user().role());
+        assertEquals("Registered Customer", registered.user().displayName());
+        assertEquals(registered.user().id(), auth.authenticate(registered.token()).id());
+        assertEquals("CUSTOMER", auth.login("customer@example.test", "CustomerPassword123").user().role());
         assertEquals(401, assertThrows(AuthenticationException.class,
-            () -> auth.login("legacy-customer@example.test", "CustomerPassword123")).getStatus());
+            () -> auth.login("customer@example.test", "WrongPassword123")).getStatus());
+
+        auth.provisionAdmin("customer-admin@example.test", "AdminPassword123");
+        AuthService.User admin = auth.login("customer-admin@example.test", "AdminPassword123").user();
+        assertTrue(auth.customerAccounts(admin).stream().anyMatch(account ->
+            account.email().equals("customer@example.test") && account.displayName().equals("Registered Customer")));
     }
 }

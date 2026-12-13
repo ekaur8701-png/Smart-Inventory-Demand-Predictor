@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Inventory</title>
 <style>
+[hidden]{display:none!important}
 :root{--bg:#f4f0ea;--panel:#fffdfa;--ink:#1d1b20;--mute:#756f67;--line:#ddd5cb;--accent:#c98e91;--accent-ink:#fff;--ok:#58705b;--low:#a57a48;--out:#a64f5b;--okbg:#e8eee5;--lowbg:#f3e5d2;--outbg:#f2dcdf}
 body{background:linear-gradient(135deg,#f7f3ee 0%,#efe7df 100%);display:grid;grid-template-rows:auto 1fr auto;min-height:100vh}
 .site-header{position:sticky;top:0;z-index:20;background:rgba(255,253,250,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
@@ -298,6 +299,13 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
   <div class="brand"><span class="brand-mark">SI</span> Smart Inventory</div>
   <div id="authActions" class="auth-actions" hidden><span id="accountEmail"></span><button class="btn alt sm" id="logout">Log out</button></div>
   <nav id="mainNav" aria-label="Main navigation" hidden>
+  <button data-t="home" data-role="customer" hidden>Home</button>
+  <button data-t="shop" data-role="customer" hidden>Shop</button>
+  <button data-t="cart" data-role="customer" hidden>Cart</button>
+  <button data-t="orderHistory" data-role="customer" hidden>My orders</button>
+  <button data-t="feedback" data-role="customer" hidden>Feedback</button>
+  <button data-t="contact" data-role="customer" hidden>Contact</button>
+  <button data-t="support" data-role="customer" hidden>Help</button>
   <button data-t="overview" class="dashboard-nav on" data-role="staff">Dashboard</button>
       <button id="stockNotificationsBell" data-t="notifications" class="notification-bell" data-role="staff" aria-label="Stock alerts">
         <span aria-hidden="true">♢</span><span class="notification-bell-label">Alerts</span><span id="stockNotificationCount" class="notification-count" hidden>0</span>
@@ -307,6 +315,7 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
     <button data-t="reorder" data-role="admin">Restock</button>
   <button data-t="sales" data-role="staff">Sales history</button>
   <button data-t="orders" data-role="admin">Historical orders</button>
+  <button data-t="customers" data-role="admin">Customers</button>
   <button data-t="feedback" data-role="admin">Feedback</button>
   <button data-t="messages" data-role="admin">Messages</button>
   <button data-t="team" data-role="admin">Team</button>
@@ -397,15 +406,31 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 function productImage(product) {
   const name = String(product.name || '').toLowerCase();
   const category = String(product.category || '').toLowerCase();
-  let photo = 'notebook.jpg';
+  let photo = '';
   if (/mouse/.test(name)) photo = 'mouse.jpg';
   else if (/keyboard/.test(name)) photo = 'keyboard.jpg';
   else if (/headphone/.test(name)) photo = 'headphones.jpg';
   else if (/calculator/.test(name)) photo = 'calculator.jpg';
   else if (/cable|charger|pendrive|usb hub/.test(name)) photo = 'cable.png';
-  else if (/book/.test(name) || category === 'books') photo = 'books.jpg';
-  else if (/pen|pencil|highlighter/.test(name)) photo = 'pen.jpg';
-  return `<img class="product-visual" src="/images/${photo}" alt="" loading="lazy" decoding="async">`;
+  else if (/book|handbook|textbook|guide|essentials/.test(name) || category === 'books') photo = 'books.jpg';
+  else if (/pen|pencil|highlighter|marker/.test(name)) photo = 'pen.jpg';
+  else if (/notebook/.test(name)) photo = 'notebook.jpg';
+  if (photo) return `<img class="product-visual" src="/images/${photo}" alt="" loading="lazy" decoding="async">`;
+
+  let artwork;
+  if (/paper/.test(name)) artwork = '<path d="M17 9h22l9 9v37H17z" fill="#fffdf8" stroke="#8b7165" stroke-width="2"/><path d="M39 9v10h9M23 27h19M23 34h19M23 41h19M23 48h14" fill="none" stroke="#9aafb9" stroke-width="2"/>';
+  else if (/sticky/.test(name)) artwork = '<path d="M14 18h25v25H14z" fill="#f3b4a9"/><path d="M25 12h25v25H25z" fill="#f5d77b"/><path d="M20 25h4M31 19h12M31 25h10M20 31h13M31 31h9" stroke="#8b7165" stroke-width="2"/>';
+  else if (/stapler/.test(name)) artwork = '<path d="M13 39h40v9H13z" fill="#697e91"/><path d="M17 25h34l-4 12H21z" fill="#d77d79" stroke="#8b5555" stroke-width="2"/><path d="M22 30h25" stroke="#fff4e9" stroke-width="2"/>';
+  else if (/flash drive/.test(name)) artwork = '<rect x="14" y="23" width="36" height="22" rx="7" fill="#71889a"/><path d="M45 28h8v12h-8M19 29h5v10h-5" fill="#d6b66e" stroke="#5d6871" stroke-width="2"/><circle cx="34" cy="34" r="5" fill="#dce8ed"/>';
+  else if (/webcam/.test(name)) artwork = '<rect x="11" y="20" width="42" height="28" rx="8" fill="#526677"/><circle cx="32" cy="34" r="11" fill="#d7e1e4"/><circle cx="32" cy="34" r="7" fill="#536f84"/><circle cx="32" cy="34" r="3" fill="#263c4b"/><path d="M25 49h14l4 6H21z" fill="#8b7165"/>';
+  else if (/laptop stand/.test(name)) artwork = '<path d="M15 14h34v23H15z" fill="#d8e2e5" stroke="#526677" stroke-width="3"/><path d="M10 40h44l-5 5H15zM27 45l-5 10h20l-5-10" fill="#c48b63" stroke="#8b7165" stroke-width="2"/>';
+  else if (/speaker/.test(name)) artwork = '<rect x="18" y="10" width="28" height="44" rx="8" fill="#6d8190"/><circle cx="32" cy="27" r="8" fill="#dbe4e3"/><circle cx="32" cy="27" r="4" fill="#556a77"/><circle cx="32" cy="43" r="5" fill="#dbe4e3"/>';
+  else if (/lamp/.test(name)) artwork = '<path d="M19 13h26L39 29H25z" fill="#e9c66f" stroke="#9a7941" stroke-width="2"/><path d="M32 29v15M24 45h16l7 7H17z" fill="#7b8d84" stroke="#596c64" stroke-width="2"/>';
+  else if (/bottle/.test(name)) artwork = '<path d="M26 10h12v8l5 5v27a5 5 0 0 1-5 5H26a5 5 0 0 1-5-5V23l5-5z" fill="#83b9b4" stroke="#4f827d" stroke-width="2"/><path d="M26 10h12v6H26zM23 30h18" fill="#d9eee7" stroke="#4f827d" stroke-width="2"/>';
+  else if (/mug/.test(name)) artwork = '<path d="M15 19h31v29a6 6 0 0 1-6 6H21a6 6 0 0 1-6-6z" fill="#d58b7e" stroke="#8d5d57" stroke-width="2"/><path d="M46 25h5a7 7 0 0 1 0 14h-5" fill="none" stroke="#8d5d57" stroke-width="4"/><path d="M22 13c-3-4 3-5 0-9M32 13c-3-4 3-5 0-9" fill="none" stroke="#8b7165" stroke-width="2"/>';
+  else if (/backpack/.test(name)) artwork = '<path d="M20 18a12 12 0 0 1 24 0v5h5v30H15V23h5z" fill="#728d7e" stroke="#506758" stroke-width="2"/><path d="M22 35h20v14H22zM25 24v-5a7 7 0 0 1 14 0v5" fill="#d9e5d7" stroke="#506758" stroke-width="2"/>';
+  else artwork = '<path d="M17 15h30v36H17z" fill="#fffdf8" stroke="#8b7165" stroke-width="2"/><path d="M23 23h18M23 30h18M23 37h13" stroke="#c98e91" stroke-width="3"/>';
+  return `<svg class="product-visual product-illustration" viewBox="0 0 64 64" role="img" aria-label="${esc(product.name)}"><rect x="1" y="1" width="62" height="62" rx="14" fill="#f3e9df"/>${artwork}</svg>`;
 }
 function productIdentity(product) {
   return `<span class="product-name">${productImage(product)}<span>${esc(product.name)}</span></span>`;
@@ -493,7 +518,7 @@ async function api(path, method = 'GET', body) {
 function setAuthenticated(user) {
   currentUser = user;
   authenticated = Boolean(user);
-  tab = 'overview';
+  tab = user && user.role === 'CUSTOMER' ? 'home' : 'overview';
   document.querySelectorAll('#mainNav [data-t]').forEach(button => {
     const active = button.dataset.t === tab;
     button.classList.toggle('on', active);
@@ -511,6 +536,12 @@ function setAuthenticated(user) {
   updateCartBadge();
   document.querySelectorAll('#mainNav [data-role="admin"]').forEach(button => {
     button.hidden = !user || user.role !== 'ADMIN';
+  });
+  document.querySelectorAll('#mainNav [data-role="staff"]').forEach(button => {
+    button.hidden = !user || user.role === 'CUSTOMER';
+  });
+  document.querySelectorAll('#mainNav [data-role="customer"]').forEach(button => {
+    button.hidden = !user || user.role !== 'CUSTOMER';
   });
   document.querySelectorAll('[data-chat-staff-only]').forEach(button => {
     button.hidden = !user;
@@ -764,8 +795,8 @@ function render() {
     return;
   }
   try {
-    if (currentUser.role === 'STAFF' && ['reorder', 'team', 'suppliers', 'messages', 'feedback', 'orders'].includes(tab)) tab = 'overview';
-    const page = ({overview, notifications: stockNotifications, products: viewProducts, sell, reorder, sales, team, suppliers, orders, feedback, messages, profile, settings}[tab] || overview)();
+    if (currentUser.role === 'STAFF' && ['reorder', 'team', 'suppliers', 'messages', 'feedback', 'orders', 'customers', 'settings'].includes(tab)) tab = 'overview';
+    const page = ({home, shop, cart: cartPage, orderHistory, contact, support, overview, notifications: stockNotifications, products: viewProducts, sell, reorder, sales, team, suppliers, orders, feedback, messages, customers, profile, settings}[tab] || overview)();
     if (page && typeof page.catch === 'function') page.catch(e => {
       if (version === renderVersion) toast(e.message, true);
     });
@@ -775,23 +806,80 @@ function render() {
 function authScreen() {
   $('#view').innerHTML = `<section class="auth-page"><div class="auth-card">
     <span class="eyebrow">Smart Inventory</span>
-    <h1>Internal team login</h1>
-    <p>Sign in with your administrator or staff account.</p>
+    <h1 id="authTitle">Welcome back</h1>
+    <p id="authDescription">Choose how you want to access the store.</p>
+    <div class="row" role="group" aria-label="Choose account type">
+      <button class="btn sm" id="teamLoginMode" type="button" aria-pressed="true">Admin / staff</button>
+      <button class="btn alt sm" id="customerLoginMode" type="button" aria-pressed="false">Customer</button>
+    </div>
     <form id="authForm">
-      <div class="auth-field"><label for="authIdentifier">Staff username or email</label><input id="authIdentifier" type="text" autocomplete="username" maxlength="254" required></div>
+      <div class="auth-field"><label for="authIdentifier">Username or email</label><input id="authIdentifier" type="text" autocomplete="username" maxlength="254" required></div>
       <div class="auth-field"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" maxlength="128" required></div>
       <button class="btn auth-submit" type="submit">Log in</button>
     </form>
+    <form id="customerLoginForm" hidden>
+      <div class="auth-field"><label for="customerEmail">Email address</label><input id="customerEmail" type="email" autocomplete="username" maxlength="254" required></div>
+      <div class="auth-field"><label for="customerPassword">Password</label><input id="customerPassword" type="password" autocomplete="current-password" maxlength="128" required></div>
+      <button class="btn auth-submit" type="submit">Sign in as customer</button>
+      <p class="auth-switch">New here? <button class="btn alt sm" id="showCustomerSignup" type="button">Create an account</button></p>
+    </form>
+    <form id="customerSignupForm" hidden>
+      <div class="auth-field"><label for="signupName">Your name</label><input id="signupName" autocomplete="name" maxlength="120" required></div>
+      <div class="auth-field"><label for="signupEmail">Email address</label><input id="signupEmail" type="email" autocomplete="email" maxlength="254" required></div>
+      <div class="auth-field"><label for="signupPassword">Create password</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+      <button class="btn auth-submit" type="submit">Create account</button>
+      <p class="auth-switch">Already registered? <button class="btn alt sm" id="showCustomerLogin" type="button">Sign in</button></p>
+    </form>
   </div></section>`;
+  let mode = 'team';
+  let customerSignup = false;
+  const updateAuthMode = () => {
+    $('#authForm').hidden = mode !== 'team';
+    $('#customerLoginForm').hidden = mode !== 'customer' || customerSignup;
+    $('#customerSignupForm').hidden = mode !== 'customer' || !customerSignup;
+    $('#teamLoginMode').classList.toggle('alt', mode !== 'team');
+    $('#customerLoginMode').classList.toggle('alt', mode !== 'customer');
+    $('#teamLoginMode').setAttribute('aria-pressed', String(mode === 'team'));
+    $('#customerLoginMode').setAttribute('aria-pressed', String(mode === 'customer'));
+    $('#authTitle').textContent = customerSignup ? 'Create your account' : mode === 'customer' ? 'Customer sign in' : 'Welcome back';
+    $('#authDescription').textContent = customerSignup ? 'Your account keeps your orders and feedback together.' :
+      mode === 'customer' ? 'Sign in to shop and view your order history.' : 'Sign in with your administrator or staff account.';
+  };
+  $('#teamLoginMode').onclick = () => { mode = 'team'; customerSignup = false; updateAuthMode(); };
+  $('#customerLoginMode').onclick = () => { mode = 'customer'; customerSignup = false; updateAuthMode(); };
+  $('#showCustomerSignup').onclick = () => { customerSignup = true; updateAuthMode(); };
+  $('#showCustomerLogin').onclick = () => { customerSignup = false; updateAuthMode(); };
+  const finishLogin = async user => {
+    setAuthenticated(user);
+    invalidateApiCache();
+    await loadInventory();
+  };
   $('#authForm').onsubmit = async event => {
     event.preventDefault();
     const identifier = $('#authIdentifier').value;
     const password = $('#authPassword').value;
     try {
       const user = await api('/auth/login', 'POST', {username: identifier, password});
-      setAuthenticated(user);
-      invalidateApiCache();
-      await loadInventory();
+      await finishLogin(user);
+    } catch (e) { toast(e.message, true); }
+  };
+  $('#customerLoginForm').onsubmit = async event => {
+    event.preventDefault();
+    try {
+      const user = await api('/auth/login', 'POST', {
+        email: $('#customerEmail').value, password: $('#customerPassword').value
+      });
+      await finishLogin(user);
+    } catch (e) { toast(e.message, true); }
+  };
+  $('#customerSignupForm').onsubmit = async event => {
+    event.preventDefault();
+    try {
+      const user = await api('/auth/register', 'POST', {
+        displayName: $('#signupName').value, email: $('#signupEmail').value,
+        password: $('#signupPassword').value
+      });
+      await finishLogin(user);
     } catch (e) { toast(e.message, true); }
   };
 }
@@ -1123,6 +1211,11 @@ async function settings() {
 }
 
 function goTab(name) {
+  const customerTabs = ['home', 'shop', 'cart', 'orderHistory', 'feedback', 'contact', 'support'];
+  if (currentUser && currentUser.role === 'CUSTOMER' && !customerTabs.includes(name)) {
+    toast('This section is not available for customer accounts.', true);
+    name = 'home';
+  }
   if (currentUser && currentUser.role === 'STAFF'
       && ['reorder', 'team', 'suppliers', 'messages', 'feedback', 'orders', 'settings'].includes(name)) {
     toast('Administrator access is required for this section.', true);
@@ -1384,10 +1477,10 @@ function viewProducts() {
     if (sort === 'name') list.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
     else if (sort === 'quantity') list.sort((a, b) => a.quantity - b.quantity);
     else if (sort === 'price') list.sort((a, b) => a.price - b.price);
-    $('#plist').innerHTML = list.length ? `<table><tr><th>ID</th><th>Name</th><th>Category</th><th>Quantity</th><th>Selling price</th><th>Purchase price</th><th>Stock status</th><th></th></tr>
+    $('#plist').innerHTML = list.length ? `<table><tr><th>ID</th><th>Name</th><th>Category</th><th>Quantity</th><th>Selling price</th>${canManageProducts ? '<th>Purchase price</th>' : ''}<th>Stock status</th><th></th></tr>
     ${list.map(p => {
       const status = p.quantity === 0 ? 'OUT' : p.quantity <= Math.ceil(p.reorderLevel / 2) ? 'CRITICAL' : p.quantity <= p.reorderLevel ? 'LOW' : 'OK';
-      return `<tr><td>${p.id}</td><td>${productIdentity(p)}</td><td>${esc(p.category)}</td><td>${p.quantity}</td><td>${money(p.price)}</td><td>${p.purchasePrice > 0 ? money(p.purchasePrice) : '—'}</td>
+      return `<tr><td>${p.id}</td><td>${productIdentity(p)}</td><td>${esc(p.category)}</td><td>${p.quantity}</td><td>${money(p.price)}</td>${canManageProducts ? `<td>${p.purchasePrice > 0 ? money(p.purchasePrice) : '—'}</td>` : ''}
       <td><span class="tag ${status === 'OUT' ? 'OUT' : status === 'OK' ? 'OK' : 'LOW'}">${status === 'OUT' ? 'Out of stock' : status === 'CRITICAL' ? 'Critical' : status === 'LOW' ? 'Low stock' : 'In stock'}</span></td>
       <td><button class="btn sm alt" data-details="${p.id}">Details</button>${canManageProducts ? ` <button class="btn sm alt" data-edit="${p.id}">Edit</button> <button class="btn sm del" data-del="${p.id}">Delete</button>` : ''}</td></tr>`;
     }).join('')}</table>` : '<div class="empty">No products match your search.</div>';
@@ -1492,7 +1585,7 @@ function cartPanel() {
       return product ? `<div class="row"><span style="flex:1">${esc(product.name)} × ${quantity} · ${money(product.price * quantity)}</span><button class="btn sm alt" data-cart-dec="${id}">−</button><button class="btn sm alt" data-cart-inc="${id}">+</button><button class="btn sm del" data-cart-remove="${id}">Remove</button></div>` : '';
     }).join('') : '<p>Your cart is empty.</p>'}
       <div class="sale-preview"><span>Subtotal and total</span><strong>${money(subtotal)}</strong></div>
-      <form id="checkoutForm"><div class="row"><input id="checkoutName" placeholder="Customer name" required maxlength="120">
+      <form id="checkoutForm"><div class="row"><input id="checkoutName" placeholder="Customer name" value="${esc(currentUser.displayName || '')}" required maxlength="120">
       <button class="btn" type="submit" ${cart.size ? '' : 'disabled'}>Place order</button></div></form></section>`;
 }
 function setupCartControls() {
@@ -1613,6 +1706,14 @@ async function orders() {
   await load();
 }
 
+async function customers() {
+  const list = await cachedApi('/admin/customers');
+  $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Administrator</span><h2>Registered customers</h2><p>Customer accounts are created through the customer sign-up option and remain available here.</p></div></section>
+    <div class="stats"><div class="stat"><b>${list.length}</b><span>Registered customers</span></div></div>
+    <section class="panel table-panel wrap">${list.length ? `<table><thead><tr><th>Name</th><th>Email</th><th>Username</th><th>Account status</th></tr></thead><tbody>
+      ${list.map(account => `<tr><td>${esc(account.displayName)}</td><td>${esc(account.email)}</td><td>${esc(account.username)}</td><td>${account.active ? 'Active' : 'Inactive'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No customer accounts yet. New customer sign-ups will appear here.</div>'}</section>`;
+}
+
 async function feedback() {
   if (currentUser.role === 'ADMIN') {
     return manageFeedback();
@@ -1620,7 +1721,7 @@ async function feedback() {
   const version = renderVersion;
   $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer care</span><h2>Share your feedback</h2><p>Your feedback helps us improve the Smart Inventory Store.</p></div></section>
     <section class="panel form-card"><form id="feedbackForm">
-      <div class="row"><input id="feedbackName" placeholder="Customer name" maxlength="120" required>
+      <div class="row"><input id="feedbackName" placeholder="Customer name" value="${esc(currentUser.displayName || '')}" maxlength="120" required>
       <input id="feedbackEmail" type="email" placeholder="Email address" maxlength="254" value="${esc(currentUser.email)}" required>
       <input id="feedbackOrder" placeholder="Order ID (optional)" maxlength="40"></div>
       <div class="row"><select id="feedbackRating" required><option value="">Rating (1–5)</option>${[5,4,3,2,1].map(rating => `<option value="${rating}">${rating} star${rating > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -1664,7 +1765,7 @@ async function manageFeedback() {
 
 function contact() {
   $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer support</span><h2>Contact us</h2><p>Send a message to the Smart Inventory team. Demo contact details are shown in the footer.</p></div></section>
-    <section class="panel form-card"><form id="contactForm"><div class="row"><input id="contactName" placeholder="Name" maxlength="120" required>
+    <section class="panel form-card"><form id="contactForm"><div class="row"><input id="contactName" placeholder="Name" value="${esc(currentUser.displayName || '')}" maxlength="120" required>
       <input id="contactEmail" type="email" placeholder="Email address" maxlength="254" value="${esc(currentUser.email)}" required></div>
       <div class="auth-field"><label for="contactSubject">Subject</label><input id="contactSubject" maxlength="200" required></div>
       <div class="auth-field"><label for="contactMessage">Message</label><textarea id="contactMessage" maxlength="4000" rows="6" required></textarea></div>

@@ -5,6 +5,7 @@ import com.google.gson.JsonParseException;
 import com.inventory.exception.AuthenticationException;
 import com.inventory.exception.InventoryException;
 import com.inventory.exception.ProductNotFoundException;
+import com.inventory.model.Product;
 import com.inventory.service.AuthService;
 import com.inventory.service.ChatbotService;
 import com.inventory.service.CsvReportService;
@@ -42,11 +43,16 @@ public class WebServer {
     record RestockReq(int productId, int quantity, int supplierId, double unitCost, String restockDate) {}
     record SettingsReq(String shopName, String phone, String email, String address, String openingHours) {}
     record AuthReq(String email, String username, String password) {}
+    record RegisterReq(String email, String displayName, String password) {}
     record StaffReq(String username, String email, String displayName, String password) {}
     record StaffUpdateReq(String username, String email, String displayName) {}
     record ActiveReq(Boolean active) {}
     record PasswordReq(String currentPassword, String newPassword) {}
     record ChatbotReq(String message) {}
+    record OrderItemReq(int productId, int quantity) {}
+    record OrderReq(String customerName, List<OrderItemReq> items) {}
+    record FeedbackReq(String customerName, String orderId, int rating, String category, String message) {}
+    record ContactReq(String name, String subject, String message) {}
 
     private final InventoryService svc = new InventoryService();
     private final AuthService auth = new AuthService();
@@ -96,9 +102,9 @@ public class WebServer {
         int status = 200; Object result;
         AuthService.User user = null;
         try {
-            if (!"/api/auth/login".equals(ex.getRequestURI().getPath())) {
+            String path = ex.getRequestURI().getPath();
+            if (!"/api/auth/login".equals(path) && !"/api/auth/register".equals(path)) {
                 user = auth.authenticate(sessionToken(ex));
-                auth.requireStaff(user);
             }
             result = route(ex, user);
             if (user != null && "STAFF".equals(user.role())
@@ -146,6 +152,11 @@ public class WebServer {
                     String identifier = request.username() == null ? request.email() : request.username();
                     return startSession(ex, auth.login(identifier, request.password()));
                 }
+                if (seg.length == 3 && seg[2].equals("register") && method.equals("POST")) {
+                    RegisterReq request = gson.fromJson(body, RegisterReq.class);
+                    if (request == null) throw new InventoryException("Email, name, and password are required");
+                    return startSession(ex, auth.createAccount(request.email(), request.displayName(), request.password()));
+                }
                 if (seg.length == 3 && seg[2].equals("me") && method.equals("GET")) {
                     return auth.authenticate(sessionToken(ex));
                 }
@@ -163,6 +174,9 @@ public class WebServer {
                 }
                 break;
             case "admin":
+                if (seg.length == 3 && seg[2].equals("customers") && method.equals("GET")) {
+                    return auth.customerAccounts(user);
+                }
                 if (seg.length == 3 && seg[2].equals("staff") && method.equals("GET")) {
                     return auth.staffAccounts(user);
                 }
@@ -204,7 +218,13 @@ public class WebServer {
                 }
                 break;
             case "products":
-                if (seg.length == 2 && method.equals("GET")) return svc.listProducts(q.get("q"), q.get("sort"));
+                if (seg.length == 2 && method.equals("GET")) {
+                    List<Product> products = svc.listProducts(q.get("q"), q.get("sort"));
+                    if ("CUSTOMER".equals(user.role())) {
+                        return products.stream().map(this::customerProduct).toList();
+                    }
+                    return products;
+                }
                 if (seg.length == 2 && method.equals("POST")) {
                     auth.requireAdmin(user);
                     ProductReq r = gson.fromJson(body, ProductReq.class);
@@ -277,12 +297,23 @@ public class WebServer {
                         "openingHours", nullToEmpty(r.openingHours())));
                 }
                 break;
+            case "config":
+                if (seg.length == 2 && method.equals("GET")) {
+                    Map<String, String> settings = businessSettings.get();
+                    return Map.of(
+                        "email", configuredOrDefault(settings.get("email"), "demo@example.test"),
+                        "phone", configuredOrDefault(settings.get("phone"), "+91 00000 00000 (demo)"),
+                        "address", configuredOrDefault(settings.get("address"), "India (demo)"),
+                        "hours", configuredOrDefault(settings.get("openingHours"), "Monday–Saturday, 9 AM–6 PM"));
+                }
+                break;
             case "reports":
                 auth.requireAdmin(user);
                 if (seg.length == 3 && method.equals("GET")) return reports.create(seg[2]);
                 break;
             case "chatbot":
                 if (seg.length == 3 && seg[2].equals("message") && method.equals("POST")) {
+                    auth.requireStaff(user);
                     ChatbotReq request;
                     try {
                         request = gson.fromJson(body, ChatbotReq.class);
@@ -295,12 +326,24 @@ public class WebServer {
                 break;
             case "orders":
                 if (seg.length == 2 && method.equals("GET")) {
-                    auth.requireAdmin(user);
                     return orders.list(user, q.get("orderId"), q.get("from"), q.get("to"), q.get("status"));
                 }
                 if (seg.length == 3 && method.equals("GET")) {
-                    auth.requireAdmin(user);
                     return orders.get(user, seg[2]);
+                }
+                if (seg.length == 2 && method.equals("POST")) {
+                    auth.requireCustomer(user);
+                    OrderReq request = gson.fromJson(body, OrderReq.class);
+                    if (request == null || request.items() == null) {
+                        throw new InventoryException("Order details are required");
+                    }
+                    Map<Integer, Integer> quantities = new LinkedHashMap<>();
+                    for (OrderItemReq item : request.items()) {
+                        if (quantities.put(item.productId(), item.quantity()) != null) {
+                            throw new InventoryException("Each product can appear only once in the cart");
+                        }
+                    }
+                    return orders.place(request.customerName(), user.email(), quantities);
                 }
                 if (seg.length == 4 && seg[3].equals("status") && method.equals("PUT")) {
                     auth.requireAdmin(user);
@@ -308,11 +351,20 @@ public class WebServer {
                     return orders.updateStatus(user, seg[2], String.valueOf(request.get("status")));
                 }
                 if (seg.length == 4 && seg[3].equals("receipt") && method.equals("GET")) {
-                    auth.requireAdmin(user);
                     return orders.receipt(user, seg[2]);
                 }
                 break;
             case "feedback":
+                if (seg.length == 3 && seg[2].equals("featured") && method.equals("GET")) {
+                    return communication.featuredFeedback();
+                }
+                if (seg.length == 2 && method.equals("POST")) {
+                    auth.requireCustomer(user);
+                    FeedbackReq request = gson.fromJson(body, FeedbackReq.class);
+                    if (request == null) throw new InventoryException("Feedback details are required");
+                    return communication.feedback(request.customerName(), user.email(), request.orderId(),
+                        request.rating(), request.category(), request.message());
+                }
                 if (seg.length == 2 && method.equals("GET")) {
                     auth.requireAdmin(user);
                     return communication.feedback(false);
@@ -324,12 +376,19 @@ public class WebServer {
                 }
                 break;
             case "contact":
+                if (seg.length == 2 && method.equals("POST")) {
+                    auth.requireCustomer(user);
+                    ContactReq request = gson.fromJson(body, ContactReq.class);
+                    if (request == null) throw new InventoryException("Contact details are required");
+                    return communication.contact(request.name(), user.email(), request.subject(), request.message());
+                }
                 if (seg.length == 2 && method.equals("GET")) {
                     auth.requireAdmin(user);
                     return communication.contacts();
                 }
                 break;
             case "sales":
+                auth.requireStaff(user);
                 if (method.equals("GET")) return svc.recentSales();
                 if (method.equals("POST")) { QtyReq r = gson.fromJson(body, QtyReq.class); return svc.sell(r.productId(), r.quantity()); }
                 break;
@@ -342,6 +401,7 @@ public class WebServer {
                 if (method.equals("GET")) return svc.forecast(positiveInt(q.get("productId"), "product ID"));
                 break;
             case "notifications":
+                auth.requireStaff(user);
                 if (seg.length == 2 && method.equals("GET")) return svc.stockNotifications();
                 if (seg.length == 4 && seg[3].equals("read") && method.equals("POST")) {
                     svc.markStockNotificationRead(positiveLong(seg[2], "stock alert ID"));
@@ -353,6 +413,7 @@ public class WebServer {
                 if (method.equals("GET")) return svc.report();
                 break;
             case "dashboard":
+                auth.requireStaff(user);
                 Map<String, Object> report = svc.report();
                 if ("ADMIN".equals(user.role())) return report;
                 return Map.of(
@@ -380,6 +441,22 @@ public class WebServer {
 
     private String nullToEmpty(String value) {
         return value == null ? "" : value;
+    }
+
+    private String configuredOrDefault(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value;
+    }
+
+    private Map<String, Object> customerProduct(Product product) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", product.getId());
+        item.put("name", product.getName());
+        item.put("category", product.getCategory());
+        item.put("type", product.getType());
+        item.put("price", product.getPrice());
+        item.put("quantity", product.getQuantity());
+        item.put("reorderLevel", product.getReorderLevel());
+        return item;
     }
 
     private long positiveLong(String value, String label) {

@@ -86,6 +86,20 @@ public class AuthDao {
         }
     }
 
+    public List<Account> findCustomerAccounts() {
+        List<Account> accounts = new ArrayList<>();
+        try (Connection c = Database.get();
+             PreparedStatement ps = c.prepareStatement(
+                 "SELECT id, email, username, display_name, role, is_active FROM users " +
+                 "WHERE role = 'CUSTOMER' ORDER BY id DESC");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) accounts.add(mapAccount(rs));
+            return accounts;
+        } catch (SQLException e) {
+            throw new InventoryException("Failed to load customer accounts", e);
+        }
+    }
+
     public Optional<Account> findStaffById(int userId) {
         try (Connection c = Database.get();
              PreparedStatement ps = c.prepareStatement(

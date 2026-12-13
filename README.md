@@ -5,10 +5,12 @@ A Java 21 web application for managing a physical shop's inventory, sales, suppl
 ## Features
 
 - Product catalog with search, category filtering, sorting, selling/purchase prices, validation, and deletion safeguards that preserve transaction history.
+- Startup adds a 25+ item demo catalog with product-specific photos/illustrations when the saved catalog has fewer than 25 items; existing products are preserved and not duplicated.
 - Database-backed owner dashboard with inventory totals, current-day/month/all-time sales, low/out-of-stock counts, pending restocks, and recent activity.
 - Persistent restock records linked to suppliers, including purchase costs and pending/received states; inventory changes only on receipt.
 - Supplier management for administrator accounts.
-- Legacy customer, order, invoice, and feedback tables are retained; customer sign-up, login, shopping, checkout, and customer order views are disabled.
+- Customer sign-up and login with a persistent, HttpOnly session cookie; customers can shop, check out, review their own orders, and send feedback or contact messages.
+- Administrator views for registered customers, customer orders, feedback, and contact messages; all records are stored in the embedded H2 database.
 - Staff/admin sales lock stock and commit inventory deduction plus sales history together; overselling is rejected.
 - CSV downloads for inventory, sales, orders, and suppliers. Generated reports are also written under `reports/`.
 - Product-level 7-day and 30-day demand forecasts using a weighted moving average over recorded daily sales.
@@ -46,7 +48,7 @@ The schema is created and migrated idempotently by `Database.init()` at applicat
 | `sessions` | Hashed login sessions and expiration |
 | `account_activity` | Staff login attempts and account activity history; retained after account deletion |
 | `suppliers` | Supplier contact and product details |
-| `orders`, `order_items`, `invoices` | Preserved legacy customer-order history; customer checkout is disabled |
+| `orders`, `order_items`, `invoices` | Customer checkout, order history, and receipts |
 | `customer_feedback`, `contact_messages` | Preserved legacy feedback/messages; administrator review remains available |
 | `business_settings` | Administrator-managed shop details |
 | `catalog_migrations` | Legacy migration marker; startup no longer replaces inventory or sales |
@@ -68,7 +70,7 @@ Sale recording and restock receipt use database transactions. A pending restock 
 
 Set `PORT` to change the listening port. Configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` together to provision the initial administrator; passwords are hashed before storage. Do not put credentials in frontend files or commit them.
 
-Existing account records and roles are preserved. Customer-role accounts remain stored but cannot authenticate to the internal application. Administrators create staff logins from the Team page.
+Existing account records and roles are preserved. Customers can sign up from the Customer option on the login screen; sign-up creates a customer account and signs them in. Admin and staff accounts continue to use the Admin / staff option. The browser remembers an active session for up to seven days using an HttpOnly cookie; passwords are never stored in browser storage. Administrators can review registered customers, orders, feedback, and contact messages from their dashboard.
 
 Staff log in with their unique username or email address. Administrators manage staff on the Team page; changing a staff password or deactivating an account revokes that account's active sessions. Staff can review their own profile and change their password from My account. Account roles are set only by server-side provisioning and cannot be changed through staff self-service.
 
@@ -76,11 +78,12 @@ Shop contact information and business settings are maintained by an administrato
 
 ## Workflow
 
-1. Sign in as an administrator and maintain inventory, suppliers, staff, and business settings.
-2. Staff search stock and record in-person sales.
-3. Administrators save pending restocks with supplier, date, quantity, and unit purchase cost.
-4. Confirm receipt when stock physically arrives; only then does the application increase inventory.
-5. Review sales, alerts, reports, historical order records, and database-backed demand forecasts.
+1. Sign in as an administrator to maintain inventory, suppliers, staff, and business settings, and review customer accounts and messages.
+2. Customers register, browse product photos and prices, place orders, review order history, and submit feedback or contact messages.
+3. Staff search stock and record in-person sales.
+4. Administrators save pending restocks with supplier, date, quantity, and unit purchase cost.
+5. Confirm receipt when stock physically arrives; only then does the application increase inventory.
+6. Review sales, alerts, reports, customer orders, and database-backed demand forecasts.
 
 ## Demand forecasting and stock alerts
 
@@ -139,12 +142,13 @@ No screenshots are currently included in this repository.
 
 ## API overview
 
-- Authentication/profile: `/api/auth/login`, `/api/auth/me`, `/api/auth/password`, `/api/auth/logout`
+- Authentication/profile: `/api/auth/register`, `/api/auth/login`, `/api/auth/me`, `/api/auth/password`, `/api/auth/logout`
+- Customer sign-up and customer-owned store data: `/api/auth/register`, `/api/products`, `/api/orders`, `/api/feedback`, `/api/contact`
+- Administrator customer records and order/feedback/message review: `/api/admin/customers`, `/api/orders`, `/api/feedback`, `/api/contact`
 - Administrator staff management: `/api/admin/staff` (list/create), `/api/admin/staff/{id}` (edit/delete), `/api/admin/staff/{id}/status`, `/api/admin/staff/{id}/password`, `/api/admin/staff/{id}/history?type=login|activity`
 - Products, sales, suggestions, and role-limited dashboard: `/api/products`, `/api/sales`, `/api/suggestions`, `/api/dashboard`
 - Restocks and supplier purchase history: `/api/restocks`, `/api/restocks/{id}/receive`, `/api/suppliers/{id}/restocks`
-- Administrator-only suppliers, business settings, historical orders, and reports: `/api/suppliers`, `/api/settings`, `/api/orders`, `/api/reports/{inventory|sales|orders|suppliers}`
-- Administrator-only retained feedback and messages: `/api/feedback`, `/api/contact`
+- Administrator-only suppliers, business settings, all-customer order management, and reports: `/api/suppliers`, `/api/settings`, `/api/orders`, `/api/reports/{inventory|sales|orders|suppliers}`
 - Rule-based chatbot: `POST /api/chatbot/message`
 
-The customer storefront and checkout are disabled. Existing order, invoice, customer, and feedback records remain in H2 for historical reference; startup does not seed or replace inventory/sales data.
+Existing customer, order, invoice, and feedback records remain in H2. Startup supplements a catalog with demo items only when it has fewer than 25 products; it does not overwrite existing products or sales.
