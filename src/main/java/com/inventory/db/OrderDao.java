@@ -16,6 +16,12 @@ import java.util.UUID;
 
 public class OrderDao {
     public CustomerOrder create(String customerName, String customerEmail, Map<Integer, Integer> quantities) {
+        return create(customerName, customerEmail, quantities, "", "", "STANDARD", "CASH_ON_DELIVERY");
+    }
+
+    public CustomerOrder create(String customerName, String customerEmail, Map<Integer, Integer> quantities,
+                                String shippingAddress, String shippingPhone, String shippingMethod,
+                                String paymentMethod) {
         if (quantities == null || quantities.isEmpty()) throw new InventoryException("Your cart is empty");
         String orderNumber = "ORD-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase();
         try (Connection c = Database.get()) {
@@ -46,10 +52,13 @@ public class OrderDao {
 
                 int orderId;
                 try (PreparedStatement ps = c.prepareStatement(
-                        "INSERT INTO orders(order_number,customer_name,customer_email,status,total,created_at) " +
-                        "VALUES(?,?,?,'Pending',?,?)", Statement.RETURN_GENERATED_KEYS)) {
+                        "INSERT INTO orders(order_number,customer_name,customer_email,status,total,created_at," +
+                        "shipping_address,shipping_phone,shipping_method,payment_method) " +
+                        "VALUES(?,?,?,'Pending',?,?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
                     ps.setString(1, orderNumber); ps.setString(2, customerName); ps.setString(3, customerEmail);
                     ps.setDouble(4, total); ps.setTimestamp(5, Timestamp.valueOf(LocalDateTime.now()));
+                    ps.setString(6, shippingAddress); ps.setString(7, shippingPhone);
+                    ps.setString(8, shippingMethod); ps.setString(9, paymentMethod);
                     ps.executeUpdate();
                     try (ResultSet keys = ps.getGeneratedKeys()) {
                         if (!keys.next()) throw new InventoryException("Could not retrieve order ID");
@@ -76,7 +85,8 @@ public class OrderDao {
                 }
                 c.commit();
                 return new CustomerOrder(orderNumber, customerName, customerEmail, "Pending", total,
-                    LocalDateTime.now().toString(), items, null);
+                    LocalDateTime.now().toString(), items, null, shippingAddress, shippingPhone,
+                    shippingMethod, paymentMethod);
             } catch (SQLException | RuntimeException e) {
                 c.rollback();
                 throw e;
@@ -233,7 +243,8 @@ public class OrderDao {
         }
         return new CustomerOrder(rs.getString("order_number"), rs.getString("customer_name"),
             rs.getString("customer_email"), rs.getString("status"), rs.getDouble("total"),
-            rs.getTimestamp("created_at").toString(), items, invoice);
+            rs.getTimestamp("created_at").toString(), items, invoice, rs.getString("shipping_address"),
+            rs.getString("shipping_phone"), rs.getString("shipping_method"), rs.getString("payment_method"));
     }
 
     public record Invoice(String invoiceNumber, String path) {}

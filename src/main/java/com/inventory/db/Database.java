@@ -59,7 +59,14 @@ public final class Database {
             s.execute("CREATE TABLE IF NOT EXISTS orders (" +
                 "id INT AUTO_INCREMENT PRIMARY KEY, order_number VARCHAR(40) NOT NULL UNIQUE, " +
                 "customer_name VARCHAR(120) NOT NULL, customer_email VARCHAR(254) NOT NULL, " +
-                "status VARCHAR(20) NOT NULL DEFAULT 'Pending', total DOUBLE NOT NULL, created_at TIMESTAMP NOT NULL)");
+                "status VARCHAR(20) NOT NULL DEFAULT 'Pending', total DOUBLE NOT NULL, created_at TIMESTAMP NOT NULL, " +
+                "shipping_address VARCHAR(1000) NOT NULL DEFAULT '', shipping_phone VARCHAR(40) NOT NULL DEFAULT '', " +
+                "shipping_method VARCHAR(30) NOT NULL DEFAULT 'STANDARD', " +
+                "payment_method VARCHAR(30) NOT NULL DEFAULT 'CASH_ON_DELIVERY')");
+            s.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_address VARCHAR(1000) NOT NULL DEFAULT ''");
+            s.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_phone VARCHAR(40) NOT NULL DEFAULT ''");
+            s.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_method VARCHAR(30) NOT NULL DEFAULT 'STANDARD'");
+            s.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method VARCHAR(30) NOT NULL DEFAULT 'CASH_ON_DELIVERY'");
             s.execute("CREATE TABLE IF NOT EXISTS order_items (" +
                 "id INT AUTO_INCREMENT PRIMARY KEY, order_id INT NOT NULL, product_id INT NOT NULL, " +
                 "product_name VARCHAR(120) NOT NULL, quantity INT NOT NULL, unit_price DOUBLE NOT NULL, " +

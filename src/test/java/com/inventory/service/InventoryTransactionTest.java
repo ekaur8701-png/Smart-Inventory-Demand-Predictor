@@ -1,6 +1,7 @@
 package com.inventory.service;
 
 import com.inventory.db.Database;
+import com.inventory.db.OrderDao;
 import com.inventory.db.ProductDao;
 import com.inventory.db.RestockDao;
 import com.inventory.db.SaleDao;
@@ -84,6 +85,28 @@ class InventoryTransactionTest {
         assertThrows(InventoryException.class, () -> products.delete(productId));
         assertEquals(1, salesFor(productId));
         assertEquals(2, products.findById(productId).getQuantity());
+    }
+
+    @Test
+    void orderStoresShippingAndPaymentSelectionsWithTheOrder() {
+        ProductDao products = new ProductDao();
+        int productId = products.insert(new Product(0, "Checkout test item", "Test", "GENERAL",
+            15, 0, 3, 1));
+        OrderDao orders = new OrderDao();
+
+        var created = orders.create("Checkout Customer", "checkout@example.test",
+            Map.of(productId, 1), "12 Main Street, Pune, Maharashtra, 411001",
+            "9876543210", "EXPRESS", "ONLINE_DEMO");
+        var loaded = orders.findByNumber(created.orderNumber());
+
+        assertEquals("12 Main Street, Pune, Maharashtra, 411001", loaded.shippingAddress());
+        assertEquals("9876543210", loaded.shippingPhone());
+        assertEquals("EXPRESS", loaded.shippingMethod());
+        assertEquals("ONLINE_DEMO", loaded.paymentMethod());
+
+        assertThrows(InventoryException.class, () -> new OrderService().place("Checkout Customer",
+            "checkout@example.test", Map.of(productId, 1), "12 Main Street", "Pune", "Maharashtra",
+            "411001", "9876543210", "OVERNIGHT", "CASH_ON_DELIVERY"));
     }
 
     @Test

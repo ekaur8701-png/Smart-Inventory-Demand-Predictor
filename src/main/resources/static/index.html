@@ -50,6 +50,20 @@ nav button.on{box-shadow:0 5px 16px rgba(169,107,112,.18)}
 .about-point{padding:16px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .about-point b{display:block;margin-bottom:5px}
 .about-point span{color:var(--mute);font-size:14px}
+.about-social{display:flex;align-items:center;gap:12px;margin-top:18px}
+.about-social{grid-column:1/-1}
+.about-social-icons{display:flex;gap:9px}
+.about-social-icon{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--accent);font-weight:800}
+.about-social-icon svg{width:20px;height:20px;fill:currentColor}
+.about-social-note{color:var(--mute);font-size:13px}
+.checkout-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.checkout-grid label{display:grid;gap:5px}
+.checkout-grid .full{grid-column:1/-1}
+.checkout-note{padding:12px;border-radius:10px;background:var(--lowbg);color:var(--ink);font-size:14px}
+.checkout-choice{display:flex;gap:8px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.checkout-choice input{margin-top:4px}
+.checkout-actions{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:16px}
+.checkout-summary{padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .site-footer{border-top:1px solid var(--line);background:rgba(255,253,250,.88)}
 .site-footer{background:#25211f;color:#fffaf4;border-top:4px solid #c98e91}
 .footer-inner{width:100%;padding:36px clamp(20px,5vw,72px) 18px}
@@ -306,6 +320,7 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
   <button data-t="feedback" data-role="customer" hidden>Feedback</button>
   <button data-t="contact" data-role="customer" hidden>Contact</button>
   <button data-t="support" data-role="customer" hidden>Help</button>
+  <button data-t="about" data-role="customer" hidden>About</button>
   <button data-t="overview" class="dashboard-nav on" data-role="staff">Dashboard</button>
       <button id="stockNotificationsBell" data-t="notifications" class="notification-bell" data-role="staff" aria-label="Stock alerts">
         <span aria-hidden="true">♢</span><span class="notification-bell-label">Alerts</span><span id="stockNotificationCount" class="notification-count" hidden>0</span>
@@ -322,6 +337,7 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
   <button data-t="suppliers" data-role="admin">Suppliers</button>
   <button data-t="settings" data-role="admin">Business settings</button>
   <button data-t="profile" data-role="staff">My account</button>
+  <button data-t="about" data-role="staff">About</button>
 </nav>
 </div>
 </header>
@@ -440,6 +456,8 @@ let carouselTimer, renderVersion = 0, cacheVersion = 0;
 let stockAlertPollTimer, forecastRequestVersion = 0, forecastHorizon = 7, forecastProductSelection = '';
 const apiCache = new Map(), pendingApi = new Map();
 const cart = new Map();
+let checkoutStep = 'cart';
+let checkoutDraft = {};
 
 function cachedApi(path) {
   if (apiCache.has(path)) return Promise.resolve(apiCache.get(path));
@@ -796,7 +814,7 @@ function render() {
   }
   try {
     if (currentUser.role === 'STAFF' && ['reorder', 'team', 'suppliers', 'messages', 'feedback', 'orders', 'customers', 'settings'].includes(tab)) tab = 'overview';
-    const page = ({home, shop, cart: cartPage, orderHistory, contact, support, overview, notifications: stockNotifications, products: viewProducts, sell, reorder, sales, team, suppliers, orders, feedback, messages, customers, profile, settings}[tab] || overview)();
+    const page = ({home, shop, cart: cartPage, orderHistory, contact, support, about, overview, notifications: stockNotifications, products: viewProducts, sell, reorder, sales, team, suppliers, orders, feedback, messages, customers, profile, settings}[tab] || overview)();
     if (page && typeof page.catch === 'function') page.catch(e => {
       if (version === renderVersion) toast(e.message, true);
     });
@@ -813,12 +831,12 @@ function authScreen() {
       <button class="btn alt sm" id="customerLoginMode" type="button" aria-pressed="false">Customer</button>
     </div>
     <form id="authForm">
-      <div class="auth-field"><label for="authIdentifier">Username or email</label><input id="authIdentifier" type="text" autocomplete="username" maxlength="254" required></div>
+      <div class="auth-field"><label for="authIdentifier">Username or email</label><input id="authIdentifier" type="text" autocomplete="username" maxlength="254" value="${esc(readSavedValue('si_team_login_identifier'))}" required></div>
       <div class="auth-field"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" maxlength="128" required></div>
       <button class="btn auth-submit" type="submit">Log in</button>
     </form>
     <form id="customerLoginForm" hidden>
-      <div class="auth-field"><label for="customerEmail">Email address</label><input id="customerEmail" type="email" autocomplete="username" maxlength="254" required></div>
+      <div class="auth-field"><label for="customerEmail">Email address</label><input id="customerEmail" type="email" autocomplete="username" maxlength="254" value="${esc(readSavedValue('si_customer_login_identifier'))}" required></div>
       <div class="auth-field"><label for="customerPassword">Password</label><input id="customerPassword" type="password" autocomplete="current-password" maxlength="128" required></div>
       <button class="btn auth-submit" type="submit">Sign in as customer</button>
       <p class="auth-switch">New here? <button class="btn alt sm" id="showCustomerSignup" type="button">Create an account</button></p>
@@ -831,7 +849,8 @@ function authScreen() {
       <p class="auth-switch">Already registered? <button class="btn alt sm" id="showCustomerLogin" type="button">Sign in</button></p>
     </form>
   </div></section>`;
-  let mode = 'team';
+  const savedLoginMode = readSavedValue('si_login_mode');
+  let mode = savedLoginMode === 'customer' ? 'customer' : 'team';
   let customerSignup = false;
   const updateAuthMode = () => {
     $('#authForm').hidden = mode !== 'team';
@@ -845,31 +864,34 @@ function authScreen() {
     $('#authDescription').textContent = customerSignup ? 'Your account keeps your orders and feedback together.' :
       mode === 'customer' ? 'Sign in to shop and view your order history.' : 'Sign in with your administrator or staff account.';
   };
-  $('#teamLoginMode').onclick = () => { mode = 'team'; customerSignup = false; updateAuthMode(); };
-  $('#customerLoginMode').onclick = () => { mode = 'customer'; customerSignup = false; updateAuthMode(); };
+  $('#teamLoginMode').onclick = () => { mode = 'team'; customerSignup = false; rememberValue('si_login_mode', mode); updateAuthMode(); };
+  $('#customerLoginMode').onclick = () => { mode = 'customer'; customerSignup = false; rememberValue('si_login_mode', mode); updateAuthMode(); };
   $('#showCustomerSignup').onclick = () => { customerSignup = true; updateAuthMode(); };
   $('#showCustomerLogin').onclick = () => { customerSignup = false; updateAuthMode(); };
-  const finishLogin = async user => {
+  updateAuthMode();
+  const finishLogin = async (user, identifier, storageKey) => {
+    rememberValue(storageKey, identifier);
     setAuthenticated(user);
     invalidateApiCache();
     await loadInventory();
   };
   $('#authForm').onsubmit = async event => {
     event.preventDefault();
-    const identifier = $('#authIdentifier').value;
+    const identifier = $('#authIdentifier').value.trim();
     const password = $('#authPassword').value;
     try {
       const user = await api('/auth/login', 'POST', {username: identifier, password});
-      await finishLogin(user);
+      await finishLogin(user, identifier, 'si_team_login_identifier');
     } catch (e) { toast(e.message, true); }
   };
   $('#customerLoginForm').onsubmit = async event => {
     event.preventDefault();
+    const identifier = $('#customerEmail').value.trim();
     try {
       const user = await api('/auth/login', 'POST', {
-        email: $('#customerEmail').value, password: $('#customerPassword').value
+        email: identifier, password: $('#customerPassword').value
       });
-      await finishLogin(user);
+      await finishLogin(user, identifier, 'si_customer_login_identifier');
     } catch (e) { toast(e.message, true); }
   };
   $('#customerSignupForm').onsubmit = async event => {
@@ -879,9 +901,21 @@ function authScreen() {
         displayName: $('#signupName').value, email: $('#signupEmail').value,
         password: $('#signupPassword').value
       });
-      await finishLogin(user);
+      await finishLogin(user, $('#signupEmail').value.trim(), 'si_customer_login_identifier');
     } catch (e) { toast(e.message, true); }
   };
+}
+
+function readSavedValue(key) {
+  try { return localStorage.getItem(key) || ''; }
+  catch (error) {
+    console.warn('Could not read the saved login preference:', error);
+    return '';
+  }
+}
+function rememberValue(key, value) {
+  try { localStorage.setItem(key, value); }
+  catch (error) { console.warn('Could not save the login preference:', error); }
 }
 
 async function loadInventory() {
@@ -1039,6 +1073,14 @@ function about() {
       <div class="about-point"><b>Sales that update stock</b><span>Record a sale and keep your on-hand quantities current.</span></div>
       <div class="about-point"><b>Stock health at a glance</b><span>See items that are low or out before planning the next order.</span></div>
       <div class="about-point"><b>Practical reorder cues</b><span>Suggestions use recent sales and supplier lead-time rules.</span></div>
+    </div>
+    <div class="about-social" aria-label="Social media">
+      <div class="about-social-icons">
+        <span class="about-social-icon" role="img" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="6" r="1.2"/></svg></span>
+        <span class="about-social-icon" role="img" aria-label="Facebook">f</span>
+        <span class="about-social-icon" role="img" aria-label="LinkedIn">in</span>
+      </div>
+      <span class="about-social-note">Social accounts coming soon</span>
     </div>
   </section>
   <section class="feature-grid">
@@ -1211,7 +1253,7 @@ async function settings() {
 }
 
 function goTab(name) {
-  const customerTabs = ['home', 'shop', 'cart', 'orderHistory', 'feedback', 'contact', 'support'];
+  const customerTabs = ['home', 'shop', 'cart', 'orderHistory', 'feedback', 'contact', 'support', 'about'];
   if (currentUser && currentUser.role === 'CUSTOMER' && !customerTabs.includes(name)) {
     toast('This section is not available for customer accounts.', true);
     name = 'home';
@@ -1580,13 +1622,43 @@ function cartPanel() {
     const product = products.find(item => item.id === id);
     return sum + (product ? product.price * quantity : 0);
   }, 0);
-  return `<section class="panel form-card"><h3>Your cart</h3>${cart.size ? [...cart.entries()].map(([id, quantity]) => {
+  const cartItems = cart.size ? [...cart.entries()].map(([id, quantity]) => {
       const product = products.find(item => item.id === id);
       return product ? `<div class="row"><span style="flex:1">${esc(product.name)} × ${quantity} · ${money(product.price * quantity)}</span><button class="btn sm alt" data-cart-dec="${id}">−</button><button class="btn sm alt" data-cart-inc="${id}">+</button><button class="btn sm del" data-cart-remove="${id}">Remove</button></div>` : '';
-    }).join('') : '<p>Your cart is empty.</p>'}
-      <div class="sale-preview"><span>Subtotal and total</span><strong>${money(subtotal)}</strong></div>
-      <form id="checkoutForm"><div class="row"><input id="checkoutName" placeholder="Customer name" value="${esc(currentUser.displayName || '')}" required maxlength="120">
-      <button class="btn" type="submit" ${cart.size ? '' : 'disabled'}>Place order</button></div></form></section>`;
+    }).join('') : '<p>Your cart is empty.</p>';
+  if (checkoutStep === 'details') {
+    const draft = checkoutDraft;
+    return `<section class="panel form-card"><h3>Review your cart</h3>${cartItems}
+      <div class="sale-preview"><span>Order total (shipping is free in this demo)</span><strong>${money(subtotal)}</strong></div></section>
+      <section class="panel form-card"><h3>Delivery and payment</h3>
+        <p>Enter where to deliver your order and choose a delivery and payment preference.</p>
+        <form id="checkoutDetailsForm">
+          <div class="checkout-grid">
+            <label class="full">Customer name<input name="customerName" value="${esc(draft.customerName || currentUser.displayName || '')}" maxlength="120" autocomplete="name" required></label>
+            <label class="full">Street address<input name="addressLine" value="${esc(draft.addressLine || '')}" maxlength="300" autocomplete="street-address" required></label>
+            <label>City<input name="city" value="${esc(draft.city || '')}" maxlength="100" autocomplete="address-level2" required></label>
+            <label>State<input name="state" value="${esc(draft.state || '')}" maxlength="100" autocomplete="address-level1" required></label>
+            <label>Postal code<input name="postalCode" value="${esc(draft.postalCode || '')}" maxlength="20" autocomplete="postal-code" required></label>
+            <label>Phone<input name="phone" type="tel" value="${esc(draft.phone || '')}" maxlength="40" autocomplete="tel" required></label>
+            <label>Shipping method<select name="shippingMethod" required>
+              <option value="STANDARD" ${draft.shippingMethod === 'STANDARD' || !draft.shippingMethod ? 'selected' : ''}>Standard delivery</option>
+              <option value="EXPRESS" ${draft.shippingMethod === 'EXPRESS' ? 'selected' : ''}>Express delivery</option>
+            </select></label>
+            <div><span class="eyebrow">Payment method</span>
+              <label class="checkout-choice"><input type="radio" name="paymentMethod" value="CASH_ON_DELIVERY" ${draft.paymentMethod === 'ONLINE_DEMO' ? '' : 'checked'} required><span><strong>Cash on delivery</strong><br><small>Pay when your order arrives.</small></span></label>
+              <label class="checkout-choice"><input type="radio" name="paymentMethod" value="ONLINE_DEMO" ${draft.paymentMethod === 'ONLINE_DEMO' ? 'checked' : ''}><span><strong>Online payment (demo)</strong><br><small>No payment is processed; the order remains unpaid.</small></span></label>
+            </div>
+          </div>
+          <p class="checkout-note">Demo checkout only: no card details are collected and no payment is charged. Shipping and payment selections are saved with your order.</p>
+          <div class="checkout-summary"><span>Order total</span><strong>${money(subtotal)}</strong></div>
+          <div class="checkout-actions"><button class="btn alt" type="button" id="backToCart">Back to cart</button>
+            <button class="btn" type="submit" ${cart.size ? '' : 'disabled'}>Place order</button></div>
+        </form></section>`;
+  }
+  return `<section class="panel form-card"><h3>Your cart</h3>${cartItems}
+      <div class="sale-preview"><span>Subtotal</span><strong>${money(subtotal)}</strong></div>
+      <form id="continueToCheckoutForm"><div class="checkout-actions"><span>Next: delivery address and payment method</span>
+      <button class="btn" type="submit" ${cart.size ? '' : 'disabled'}>Continue to checkout</button></div></form></section>`;
 }
 function setupCartControls() {
   document.querySelectorAll('[data-cart-inc]').forEach(button => button.onclick = () => {
@@ -1604,26 +1676,45 @@ function setupCartControls() {
     cart.delete(+button.dataset.cartRemove);
     render();
   });
-  const checkoutForm = $('#checkoutForm');
-  if (checkoutForm) checkoutForm.onsubmit = async event => {
+  const continueForm = $('#continueToCheckoutForm');
+  if (continueForm) continueForm.onsubmit = event => {
     event.preventDefault();
+    if (!cart.size) return;
+    checkoutDraft = {customerName: currentUser.displayName || ''};
+    checkoutStep = 'details';
+    render();
+  };
+  const checkoutForm = $('#checkoutDetailsForm');
+  if (checkoutForm) {
+    const saveDraft = () => {
+      checkoutDraft = Object.fromEntries(new FormData(checkoutForm).entries());
+    };
+    checkoutForm.addEventListener('input', saveDraft);
+    checkoutForm.addEventListener('change', saveDraft);
+    $('#backToCart').onclick = () => { saveDraft(); checkoutStep = 'cart'; render(); };
+    checkoutForm.onsubmit = async event => {
+    event.preventDefault();
+    saveDraft();
     try {
       const result = await api('/orders', 'POST', {
-        customerName: $('#checkoutName').value,
+        ...checkoutDraft,
         items: [...cart.entries()].map(([productId, quantity]) => ({productId, quantity}))
       });
       cart.clear();
+      checkoutStep = 'cart';
+      checkoutDraft = {};
       invalidateApiCache();
       products = await cachedApi('/products');
       productsLoaded = true;
-      toast(`Order ${result.orderNumber} placed. Receipt ${result.invoiceNumber} is ready.`);
+      toast(`Order ${result.orderNumber} placed. Payment was not processed. Receipt ${result.invoiceNumber} is ready.`);
       goTab('orderHistory');
     } catch (error) { toast(error.message, true); }
-  };
+    };
+  }
 }
 function cartPage() {
   $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer store</span><h2>Your cart</h2>
-    <p>Review quantities and place your order. Stock is checked again securely at checkout.</p></div>
+    <p>${checkoutStep === 'details' ? 'Add your shipping details and select a payment method before placing the order.' : 'Review quantities and continue to delivery and payment details. Stock is checked again at checkout.'}</p></div>
     <div class="page-actions"><button class="btn alt" data-go="shop">Continue shopping</button></div></section>${cartPanel()}`;
   setupCartControls();
 }
@@ -1659,7 +1750,7 @@ async function orderHistory() {
       <td><button class="btn sm alt" data-order-details="${esc(order.orderNumber)}">Details</button> <button class="btn sm" data-order-receipt="${esc(order.orderNumber)}">Download receipt</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No legacy order records are available.</div>'}</section>`;
   list.forEach(order => {
     document.querySelector(`[data-order-details="${order.orderNumber}"]`).onclick = () => {
-      alert(`${order.orderNumber}\n${order.items.map(item => `${item.productName} × ${item.quantity} @ ${money(item.unitPrice)}`).join('\n')}\nTotal: ${money(order.total)}\nStatus: ${order.status}`);
+      alert(`${order.orderNumber}\n${order.items.map(item => `${item.productName} × ${item.quantity} @ ${money(item.unitPrice)}`).join('\n')}\nShip to: ${order.shippingAddress || 'Not provided for this legacy order'}\nPhone: ${order.shippingPhone || 'Not provided'}\nShipping: ${order.shippingMethod || 'STANDARD'}\nPayment: ${order.paymentMethod === 'ONLINE_DEMO' ? 'Online payment (demo; unpaid)' : 'Cash on delivery'}\nTotal: ${money(order.total)}\nStatus: ${order.status}`);
     };
     document.querySelector(`[data-order-receipt="${order.orderNumber}"]`).onclick = () =>
       act(() => downloadReceipt(order.orderNumber), 'Receipt downloaded');
@@ -1693,7 +1784,7 @@ async function orders() {
         act(() => api(`/orders/${encodeURIComponent(order.orderNumber)}/status`, 'PUT', {status: event.target.value}), 'Order status updated');
       };
       document.querySelector(`[data-admin-order-details="${order.orderNumber}"]`).onclick = () =>
-        alert(`${order.orderNumber}\nCustomer: ${order.customerName} · ${order.customerEmail}\n${order.items.map(item => `${item.productName} × ${item.quantity} @ ${money(item.unitPrice)}`).join('\n')}\nTotal: ${money(order.total)}\nStatus: ${order.status}`);
+        alert(`${order.orderNumber}\nCustomer: ${order.customerName} · ${order.customerEmail}\n${order.items.map(item => `${item.productName} × ${item.quantity} @ ${money(item.unitPrice)}`).join('\n')}\nShip to: ${order.shippingAddress || 'Not provided for this legacy order'}\nPhone: ${order.shippingPhone || 'Not provided'}\nShipping: ${order.shippingMethod || 'STANDARD'}\nPayment: ${order.paymentMethod === 'ONLINE_DEMO' ? 'Online payment (demo; unpaid)' : 'Cash on delivery'}\nTotal: ${money(order.total)}\nStatus: ${order.status}`);
       document.querySelector(`[data-admin-order-receipt="${order.orderNumber}"]`).onclick = () =>
         act(() => downloadReceipt(order.orderNumber), 'Receipt downloaded');
     });

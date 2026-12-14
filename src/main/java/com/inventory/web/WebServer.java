@@ -50,7 +50,9 @@ public class WebServer {
     record PasswordReq(String currentPassword, String newPassword) {}
     record ChatbotReq(String message) {}
     record OrderItemReq(int productId, int quantity) {}
-    record OrderReq(String customerName, List<OrderItemReq> items) {}
+    record OrderReq(String customerName, List<OrderItemReq> items, String addressLine, String city,
+                    String state, String postalCode, String phone, String shippingMethod,
+                    String paymentMethod) {}
     record FeedbackReq(String customerName, String orderId, int rating, String category, String message) {}
     record ContactReq(String name, String subject, String message) {}
 
@@ -343,7 +345,9 @@ public class WebServer {
                             throw new InventoryException("Each product can appear only once in the cart");
                         }
                     }
-                    return orders.place(request.customerName(), user.email(), quantities);
+                    return orders.place(request.customerName(), user.email(), quantities,
+                        request.addressLine(), request.city(), request.state(), request.postalCode(),
+                        request.phone(), request.shippingMethod(), request.paymentMethod());
                 }
                 if (seg.length == 4 && seg[3].equals("status") && method.equals("PUT")) {
                     auth.requireAdmin(user);

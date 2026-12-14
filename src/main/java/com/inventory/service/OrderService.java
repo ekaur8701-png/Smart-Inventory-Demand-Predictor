@@ -28,6 +28,34 @@ public class OrderService {
         return dao.findByNumber(order.orderNumber());
     }
 
+    public CustomerOrder place(String name, String email, Map<Integer, Integer> items, String addressLine,
+                               String city, String state, String postalCode, String phone,
+                               String shippingMethod, String paymentMethod) {
+        validateCustomer(name, email);
+        if (addressLine == null || addressLine.isBlank() || city == null || city.isBlank()
+                || state == null || state.isBlank() || postalCode == null || postalCode.isBlank()) {
+            throw new InventoryException("Enter a complete shipping address");
+        }
+        String address = String.join(", ", List.of(addressLine, city, state, postalCode).stream()
+            .map(value -> value == null ? "" : value.trim()).toList());
+        if (address.length() > 1000) {
+            throw new InventoryException("Enter a complete shipping address");
+        }
+        if (phone == null || phone.isBlank() || phone.length() > 40) {
+            throw new InventoryException("Enter a valid shipping phone number");
+        }
+        if (shippingMethod == null || !List.of("STANDARD", "EXPRESS").contains(shippingMethod)) {
+            throw new InventoryException("Choose a valid shipping method");
+        }
+        if (paymentMethod == null || !List.of("CASH_ON_DELIVERY", "ONLINE_DEMO").contains(paymentMethod)) {
+            throw new InventoryException("Choose a valid payment method");
+        }
+        CustomerOrder order = dao.create(name.trim(), email, items, address, phone.trim(),
+            shippingMethod, paymentMethod);
+        ensureReceipt(order.orderNumber());
+        return dao.findByNumber(order.orderNumber());
+    }
+
     public List<CustomerOrder> list(AuthService.User user, String orderId, String fromDate, String toDate, String status) {
         if ("CUSTOMER".equals(user.role())) return dao.findForCustomer(user.email());
         if (!"ADMIN".equals(user.role())) throw new AuthenticationException(403, "Administrator access is required to view all orders");
@@ -80,6 +108,9 @@ public class OrderService {
                     line(content, "Order date: " + order.createdAt());
                     line(content, "Customer: " + order.customerName());
                     line(content, "Email: " + order.customerEmail());
+                    line(content, "Ship to: " + order.shippingAddress());
+                    line(content, "Shipping phone: " + order.shippingPhone());
+                    line(content, "Shipping method: " + order.shippingMethod());
                     content.newLineAtOffset(0, -22);
                     line(content, "Product                         Qty       Unit price       Subtotal");
                     for (OrderLine item : order.items()) {
@@ -89,6 +120,7 @@ public class OrderService {
                     }
                     content.newLineAtOffset(0, -18);
                     line(content, String.format("Total amount: INR %.2f", order.total()));
+                    line(content, "Payment method: " + order.paymentMethod());
                     line(content, "Payment status: Unpaid");
                     content.newLineAtOffset(0, -26);
                     line(content, "Thank you for shopping with Smart Inventory Store!");

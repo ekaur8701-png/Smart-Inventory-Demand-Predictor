@@ -70,7 +70,7 @@ Sale recording and restock receipt use database transactions. A pending restock 
 
 Set `PORT` to change the listening port. Configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` together to provision the initial administrator; passwords are hashed before storage. Do not put credentials in frontend files or commit them.
 
-Existing account records and roles are preserved. Customers can sign up from the Customer option on the login screen; sign-up creates a customer account and signs them in. Admin and staff accounts continue to use the Admin / staff option. The browser remembers an active session for up to seven days using an HttpOnly cookie; passwords are never stored in browser storage. Administrators can review registered customers, orders, feedback, and contact messages from their dashboard.
+Existing account records and roles are preserved. Customers can sign up from the Customer option on the login screen; sign-up creates a customer account and signs them in. Admin and staff accounts continue to use the Admin / staff option. The browser remembers an active session for up to seven days using an HttpOnly cookie; passwords are never stored in browser storage. The last successfully used login ID is remembered separately for customer and staff/admin sign-in. Administrators can review registered customers, orders, feedback, and contact messages from their dashboard.
 
 Staff log in with their unique username or email address. Administrators manage staff on the Team page; changing a staff password or deactivating an account revokes that account's active sessions. Staff can review their own profile and change their password from My account. Account roles are set only by server-side provisioning and cannot be changed through staff self-service.
 
@@ -79,7 +79,7 @@ Shop contact information and business settings are maintained by an administrato
 ## Workflow
 
 1. Sign in as an administrator to maintain inventory, suppliers, staff, and business settings, and review customer accounts and messages.
-2. Customers register, browse product photos and prices, place orders, review order history, and submit feedback or contact messages.
+2. Customers register, browse product photos and prices, enter shipping details, choose standard/express delivery and a payment method, place orders, review order history, and submit feedback or contact messages. Checkout is a demo and does not process payments.
 3. Staff search stock and record in-person sales.
 4. Administrators save pending restocks with supplier, date, quantity, and unit purchase cost.
 5. Confirm receipt when stock physically arrives; only then does the application increase inventory.
