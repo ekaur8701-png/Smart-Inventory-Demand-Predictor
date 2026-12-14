@@ -320,7 +320,6 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
   <button data-t="feedback" data-role="customer" hidden>Feedback</button>
   <button data-t="contact" data-role="customer" hidden>Contact</button>
   <button data-t="support" data-role="customer" hidden>Help</button>
-  <button data-t="about" data-role="customer" hidden>About</button>
   <button data-t="overview" class="dashboard-nav on" data-role="staff">Dashboard</button>
       <button id="stockNotificationsBell" data-t="notifications" class="notification-bell" data-role="staff" aria-label="Stock alerts">
         <span aria-hidden="true">♢</span><span class="notification-bell-label">Alerts</span><span id="stockNotificationCount" class="notification-count" hidden>0</span>
@@ -338,7 +337,6 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
   <button data-t="suppliers" data-role="admin">Suppliers</button>
   <button data-t="settings" data-role="admin">Business settings</button>
   <button data-t="profile" data-role="staff">My account</button>
-  <button data-t="about" data-role="staff">About</button>
 </nav>
 </div>
 </header>
@@ -470,6 +468,23 @@ const demoFeedback = [
   {name: 'Demo customer 08', category: 'Product quality', message: 'Good everyday essentials at a fair price. I would shop here again.'},
   {name: 'Demo customer 09', category: 'Support', message: 'Friendly service and a quick response when I needed help.'},
   {name: 'Demo customer 10', category: 'Other', message: 'A smooth shopping experience from browsing through to checkout.'}
+];
+const demoCustomers = [
+  {name: 'Demo Customer 01', email: 'customer01@example.test', username: 'demo.customer01'},
+  {name: 'Demo Customer 02', email: 'customer02@example.test', username: 'demo.customer02'},
+  {name: 'Demo Customer 03', email: 'customer03@example.test', username: 'demo.customer03'},
+  {name: 'Demo Customer 04', email: 'customer04@example.test', username: 'demo.customer04'},
+  {name: 'Demo Customer 05', email: 'customer05@example.test', username: 'demo.customer05'}
+];
+const demoStaff = [
+  {username: 'demo.staff01', name: 'Demo Staff 01', email: 'staff01@example.test'},
+  {username: 'demo.staff02', name: 'Demo Staff 02', email: 'staff02@example.test'},
+  {username: 'demo.staff03', name: 'Demo Staff 03', email: 'staff03@example.test'}
+];
+const demoSuppliers = [
+  {name: 'Demo Stationery Supply', email: 'stationery@example.test', phone: '00000 00000', products: 'Notebooks, paper, pens', address: 'Sample address · Kolkata'},
+  {name: 'Demo Tech Wholesale', email: 'electronics@example.test', phone: '00000 00000', products: 'Keyboards, cables, accessories', address: 'Sample address · Bengaluru'},
+  {name: 'Demo Office Essentials', email: 'office@example.test', phone: '00000 00000', products: 'Desk lamps, organizers, supplies', address: 'Sample address · Jaipur'}
 ];
 const demoAlerts = [
   {productName: 'Demo item — Notebook', quantity: 2, minimumStock: 10, status: 'Critical Stock'},
@@ -664,6 +679,12 @@ function renderDemoFeedback() {
     <b aria-label="5 out of 5 stars">★★★★★</b><p>${esc(item.message)}</p>
     <span>${esc(item.name)} · ${esc(item.category)} · Demo</span>
   </article>`).join('')}</div>`;
+}
+function renderFeedbackCards(items, emptyMessage) {
+  return items.length ? `<div class="feature-grid">${items.map(item => `<article class="feature">
+    <b aria-label="${item.rating} out of 5 stars">${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)}</b>
+    <p>${esc(item.message)}</p><span>${esc(item.customerName)} · ${esc(item.category)}</span>
+  </article>`).join('')}</div>` : `<div class="empty-state">${esc(emptyMessage)}</div>`;
 }
 function renderDemoAlerts() {
   return `<div class="alert-list">${demoAlerts.map(alert => `<div class="stock-alert-row">
@@ -1077,7 +1098,7 @@ async function home() {
   $('#view').insertAdjacentHTML('beforeend', `<section class="about-section"><div class="about-copy"><span class="eyebrow">About the project</span><h2>Smarter inventory decisions.</h2><p>Smart Inventory Demand Predictor tracks products and sales, estimates demand from recent activity, and helps teams plan replenishment before stock runs low.</p></div><div class="about-points"><div class="about-point"><b>Inventory management</b><span>Maintain accurate product and supplier records.</span></div><div class="about-point"><b>Demand prediction</b><span>Use recent sales and lead times to guide restocking.</span></div><div class="about-point"><b>Sales tracking</b><span>Track transactions, orders, and revenue.</span></div><div class="about-point"><b>Automatic restock suggestions</b><span>See when products need replenishment.</span></div></div></section>
   <section class="panel"><span class="eyebrow">How it works</span><h2>From products to replenishment</h2><div class="feature-grid"><div class="feature"><b>1. Add products</b><span>Set prices, categories, and opening stock.</span></div><div class="feature"><b>2. Record sales</b><span>Inventory updates as demand is recorded.</span></div><div class="feature"><b>3. Analyse and predict</b><span>Review sales history and rule-based demand estimates.</span></div><div class="feature"><b>4. Restock inventory</b><span>Use suggested order quantities to plan replenishment.</span></div></div></section>
   <section class="panel"><span class="eyebrow">Customer feedback</span><h2>What customers say</h2>
-    ${featuredFeedback.length ? `<div class="feature-grid">${featuredFeedback.slice(0, 3).map(item => `<article class="feature"><b>${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)}</b><p>${esc(item.message)}</p><span>${esc(item.customerName)} · ${esc(item.category)}</span></article>`).join('')}</div>` : '<div class="empty-state">Customer reviews will appear here after feedback is shared.</div>'}
+    ${renderFeedbackCards(featuredFeedback.slice(0, 3), 'Customer reviews will appear here after feedback is shared.')}
   </section>
   <section class="panel"><span class="eyebrow">Positive review examples · demo only</span><h2>Preview customer feedback</h2>
     <p class="empty">These 10 fictional reviews are display samples, not verified or submitted customer feedback.</p>
@@ -1152,7 +1173,12 @@ function about() {
 
 async function team() {
   const accounts = await cachedApi('/admin/staff');
+  const activeAccounts = accounts.filter(account => account.active).length;
+  const inactiveAccounts = accounts.length - activeAccounts;
   $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Administrator</span><h2>Staff accounts</h2><p>Create and manage staff access, reset credentials, and review account history.</p></div></section>
+    <div class="stats"><div class="stat"><b>${accounts.length}</b><span>Staff members</span></div>
+      <div class="stat"><b>${activeAccounts}</b><span>Active accounts</span></div>
+      <div class="stat"><b>${inactiveAccounts}</b><span>Inactive accounts</span></div></div>
     <section class="panel form-card"><h3>Add a staff account</h3><form id="staffForm">
       <div class="row"><input id="staffUsername" placeholder="Unique username" maxlength="64" required>
       <input id="staffName" placeholder="Full name" maxlength="120">
@@ -1165,7 +1191,12 @@ async function team() {
       <button class="btn sm alt" data-staff-status="${account.id}" data-active="${!account.active}">${account.active ? 'Deactivate' : 'Activate'}</button>
       <button class="btn sm alt" data-staff-reset="${account.id}">Reset password</button>
       <button class="btn sm alt" data-staff-history="${account.id}">History</button>
-      <button class="btn sm del" data-staff-delete="${account.id}">Delete</button></div></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No staff accounts found.</div>'}</div></section>
+      <button class="btn sm del" data-staff-delete="${account.id}">Delete</button></div></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No staff accounts yet. Create a staff login above to add a team member.</div>'}</div></section>
+    <section class="panel table-panel wrap"><div class="page-heading"><div><span class="eyebrow">Demo only</span><h2>Sample staff profiles</h2>
+      <p>Fictional examples only; these profiles are not staff accounts, cannot sign in, and are excluded from the counts above.</p></div></div>
+      <table><thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Status</th></tr></thead><tbody>
+        ${demoStaff.map(member => `<tr><td>${esc(member.username)}</td><td>${esc(member.name)}</td><td>${esc(member.email)}</td><td>Sample only</td></tr>`).join('')}
+      </tbody></table></section>
     <dialog id="staffDialog" class="staff-dialog"><div id="staffDialogContent"></div><div class="staff-dialog-actions"><button class="btn alt" id="staffDialogClose" type="button">Close</button></div></dialog>`;
   const dialog = $('#staffDialog');
   const dialogContent = $('#staffDialogContent');
@@ -1486,8 +1517,9 @@ async function stockNotifications() {
 async function overview() {
   const version = renderVersion;
   $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Inventory dashboard</span><h2>Your stock, at a glance.</h2><p>Loading your latest stock and sales details…</p></div></section><div class="empty-state">Preparing dashboard insights…</div>`;
-  const [r, stockAlertSummary] = await Promise.all([
-    cachedApi('/dashboard'), api('/notifications')
+  const [r, stockAlertSummary, submittedFeedback] = await Promise.all([
+    cachedApi('/dashboard'), api('/notifications'),
+    currentUser.role === 'ADMIN' ? cachedApi('/feedback') : cachedApi('/feedback/featured')
   ]);
   if (version !== renderVersion || tab !== 'overview') return;
   updateStockAlertDisplay(stockAlertSummary);
@@ -1552,6 +1584,12 @@ async function overview() {
     </section>` : ''}
   </div>
   ${renderDemoHistory()}
+  <section class="panel">
+    <div class="page-heading"><div><span class="eyebrow">Customer feedback</span><h2>Recent customer feedback</h2>
+      <p>Submitted customer reviews also appear in Feedback management.</p></div>
+      ${currentUser.role === 'ADMIN' ? '<button class="btn alt" data-go="feedback">View all feedback</button>' : ''}</div>
+    ${renderFeedbackCards(submittedFeedback.slice(0, 3), 'No customer feedback has been submitted yet.')}
+  </section>
   <section class="panel">
     <span class="eyebrow">Customer feedback · demo only</span><h2>Positive review examples</h2>
     <p class="empty">These 10 fictional reviews are display samples, not verified or submitted customer feedback.</p>
@@ -1673,6 +1711,11 @@ async function suppliers() {
       <button class="btn" type="submit">Save supplier</button><button class="btn alt" id="cancelSupplierEdit" type="button" hidden>Cancel edit</button></div>
     </form></section>
     <section class="panel"><div class="row"><input id="supplierSearch" placeholder="Search supplier"></div><div class="wrap" id="supplierList"></div></section>
+    <section class="panel table-panel wrap"><div class="page-heading"><div><span class="eyebrow">Demo only</span><h2>Sample suppliers</h2>
+      <p>Fictional supplier details for preview; these are not saved records and cannot be selected for restocks.</p></div></div>
+      <table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Products supplied</th><th>Address</th><th>Status</th></tr></thead><tbody>
+        ${demoSuppliers.map(supplier => `<tr><td>${esc(supplier.name)}</td><td>${esc(supplier.email)}</td><td>${esc(supplier.phone)}</td><td>${esc(supplier.products)}</td><td>${esc(supplier.address)}</td><td>Sample only</td></tr>`).join('')}
+      </tbody></table></section>
     <section class="panel" id="supplierPurchases"><div class="empty">Choose a supplier to view its restock purchase history.</div></section>`;
   let editingId = null;
   const renderSuppliers = rows => {
@@ -1901,7 +1944,12 @@ async function customers() {
   $('#view').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Administrator</span><h2>Registered customers</h2><p>Customer accounts are created through the customer sign-up option and remain available here.</p></div></section>
     <div class="stats"><div class="stat"><b>${list.length}</b><span>Registered customers</span></div></div>
     <section class="panel table-panel wrap">${list.length ? `<table><thead><tr><th>Name</th><th>Email</th><th>Username</th><th>Account status</th></tr></thead><tbody>
-      ${list.map(account => `<tr><td>${esc(account.displayName)}</td><td>${esc(account.email)}</td><td>${esc(account.username)}</td><td>${account.active ? 'Active' : 'Inactive'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No customer accounts yet. New customer sign-ups will appear here.</div>'}</section>`;
+      ${list.map(account => `<tr><td>${esc(account.displayName)}</td><td>${esc(account.email)}</td><td>${esc(account.username)}</td><td>${account.active ? 'Active' : 'Inactive'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No customer accounts yet. New customer sign-ups will appear here.</div>'}</section>
+    <section class="panel table-panel wrap"><div class="page-heading"><div><span class="eyebrow">Demo only</span><h2>Sample customer profiles</h2>
+      <p>Fictional examples for preview only; these are not registered accounts, cannot sign in, and are excluded from the customer count.</p></div></div>
+      <table><thead><tr><th>Name</th><th>Email</th><th>Username</th><th>Status</th></tr></thead><tbody>
+        ${demoCustomers.map(customer => `<tr><td>${esc(customer.name)}</td><td>${esc(customer.email)}</td><td>${esc(customer.username)}</td><td>Sample only</td></tr>`).join('')}
+      </tbody></table></section>`;
 }
 
 async function feedback() {
@@ -1934,7 +1982,7 @@ async function feedback() {
   const featured = await cachedApi('/feedback/featured');
   if (tab !== 'feedback' || version !== renderVersion) return;
   $('#customerVoices').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer voices</span><h2>What customers are saying</h2><p>Recent reviews rated four stars or higher.</p></div></section>
-    ${featured.length ? `<div class="feature-grid">${featured.map(item => `<article class="feature"><b>${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)}</b><p>${esc(item.message)}</p><span>${esc(item.customerName)} · ${esc(item.category)}</span></article>`).join('')}</div>` : '<div class="empty-state">Customer reviews will appear here after feedback is shared.</div>'}
+    ${renderFeedbackCards(featured, 'Customer reviews will appear here after feedback is shared.')}
     <section class="panel"><span class="eyebrow">Preview reviews · demo only</span><h2>Positive review examples</h2>
       <p class="empty">These 10 fictional reviews are display samples, not verified or submitted customer feedback.</p>
       ${renderDemoFeedback()}

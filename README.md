@@ -7,7 +7,7 @@ A Java 21 web application for managing a physical shop's inventory, sales, suppl
 - Product catalog with search, category filtering, sorting, selling/purchase prices, validation, and deletion safeguards that preserve transaction history.
 - Startup adds a 25+ item demo catalog with product-specific photos/illustrations when the saved catalog has fewer than 25 items; existing products are preserved and not duplicated.
 - Database-backed owner dashboard with inventory totals, current-day/month/all-time sales, low/out-of-stock counts, pending restocks, and recent activity.
-- Home, dashboard, and respective tabs (Feedback, Alerts, and Sales history) include 10 fictional positive reviews, five illustrative stock alerts, and sample activity history; each is labeled demo-only and kept separate from real customer, inventory, and transaction records.
+- Home, dashboard, and respective tabs (Feedback, Alerts, Sales history, Customers, Team, and Suppliers) include fictional reviews, alerts, activity history, and sample profiles; each is labeled demo-only and kept separate from real customer, staff, supplier, inventory, and transaction records. Sample profiles cannot sign in, be selected for restocks, or affect account counts.
 - Persistent restock records linked to suppliers, including purchase costs and pending/received states; inventory changes only on receipt.
 - Supplier management for administrator accounts.
 - Customer sign-up and login with a persistent, HttpOnly session cookie; customers can shop, check out, review their own orders, and send feedback or contact messages.
