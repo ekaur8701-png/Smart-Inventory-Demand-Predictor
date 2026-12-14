@@ -7,14 +7,14 @@ A Java 21 web application for managing a physical shop's inventory, sales, suppl
 - Product catalog with search, category filtering, sorting, selling/purchase prices, validation, and deletion safeguards that preserve transaction history.
 - Startup adds a 25+ item demo catalog with product-specific photos/illustrations when the saved catalog has fewer than 25 items; existing products are preserved and not duplicated.
 - Database-backed owner dashboard with inventory totals, current-day/month/all-time sales, low/out-of-stock counts, pending restocks, and recent activity.
-- Dashboard preview includes 10 fictional positive reviews, five illustrative stock alerts, and sample activity history; each is labeled demo-only and kept separate from real customer, inventory, and transaction records.
+- Home, dashboard, and respective tabs (Feedback, Alerts, and Sales history) include 10 fictional positive reviews, five illustrative stock alerts, and sample activity history; each is labeled demo-only and kept separate from real customer, inventory, and transaction records.
 - Persistent restock records linked to suppliers, including purchase costs and pending/received states; inventory changes only on receipt.
 - Supplier management for administrator accounts.
 - Customer sign-up and login with a persistent, HttpOnly session cookie; customers can shop, check out, review their own orders, and send feedback or contact messages.
 - Administrator views for registered customers, customer orders, feedback, and contact messages; all records are stored in the embedded H2 database.
 - Staff/admin sales lock stock and commit inventory deduction plus sales history together; overselling is rejected.
 - CSV downloads for inventory, sales, orders, and suppliers. Generated reports are also written under `reports/`.
-- Product-level 7-day and 30-day demand forecasts using a weighted moving average over recorded daily sales.
+- Product-level 7-day and 30-day demand forecasts using a weighted moving average over recorded daily sales, available on the administrator dashboard and Forecast tab.
 - Persistent low, critical, and out-of-stock notifications with an unread count and restock shortcut.
 - Administrator review of retained feedback and messages.
 - An internal rule-based assistant for live product, low-stock, sales, revenue, and restock questions.
@@ -88,7 +88,7 @@ Shop contact information and business settings are maintained by an administrato
 
 ## Demand forecasting and stock alerts
 
-The dashboard forecast uses the existing sales table and excludes sales attached to cancelled orders. It buckets the last 30 calendar days by product, including days with no recorded sales, then applies increasing weights to more recent days. Forecast totals are rounded up to whole units. At least seven distinct sale days in that 30-day window are required; otherwise the dashboard shows historical/current totals but does not invent a forecast or stock recommendation. Forecasts are estimates, not guaranteed sales. Recommended stock is the 30-day forecast plus the product's existing `reorder_level`.
+The dashboard and Forecast tab use the existing sales table and exclude sales attached to cancelled orders. They bucket the last 30 calendar days by product, including days with no recorded sales, then apply increasing weights to more recent days. Forecast totals are rounded up to whole units. At least seven distinct sale days in that 30-day window are required; otherwise the dashboard shows historical/current totals but does not invent a forecast or stock recommendation. Forecasts are estimates, not guaranteed sales. Recommended stock is the 30-day forecast plus the product's existing `reorder_level`.
 
 The existing `products.reorder_level` column is the minimum-stock threshold, so no additional product column is needed. Zero quantity is **Out of Stock**; positive quantity at or below half the threshold (rounded up) is **Critical Stock**; remaining quantities at or below the threshold are **Low Stock**. A single persistent notification row per product tracks the current unresolved stock issue. Quantity/status changes update that row and make it unread; resolving an alert deactivates it, and a later issue reuses the same row. The alert list is reconciled against current stock on dashboard/alert reads and refreshed while staff are signed in.
 

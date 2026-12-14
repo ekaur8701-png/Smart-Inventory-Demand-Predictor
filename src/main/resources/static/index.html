@@ -328,6 +328,7 @@ button.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(169,107,1
     <button data-t="products" data-role="staff">Inventory</button>
   <button data-t="sell" data-role="staff">Record a sale</button>
     <button data-t="reorder" data-role="admin">Restock</button>
+  <button data-t="forecast" data-role="admin">Forecast</button>
   <button data-t="sales" data-role="staff">Sales history</button>
   <button data-t="orders" data-role="admin">Historical orders</button>
   <button data-t="customers" data-role="admin">Customers</button>
@@ -861,8 +862,8 @@ function render() {
     return;
   }
   try {
-    if (currentUser.role === 'STAFF' && ['reorder', 'team', 'suppliers', 'messages', 'feedback', 'orders', 'customers', 'settings'].includes(tab)) tab = 'overview';
-    const page = ({home, shop, cart: cartPage, orderHistory, contact, support, about, overview, notifications: stockNotifications, products: viewProducts, sell, reorder, sales, team, suppliers, orders, feedback, messages, customers, profile, settings}[tab] || overview)();
+    if (currentUser.role === 'STAFF' && ['reorder', 'forecast', 'team', 'suppliers', 'messages', 'feedback', 'orders', 'customers', 'settings'].includes(tab)) tab = 'overview';
+    const page = ({home, shop, cart: cartPage, orderHistory, contact, support, about, overview, forecast: forecastPage, notifications: stockNotifications, products: viewProducts, sell, reorder, sales, team, suppliers, orders, feedback, messages, customers, profile, settings}[tab] || overview)();
     if (page && typeof page.catch === 'function') page.catch(e => {
       if (version === renderVersion) toast(e.message, true);
     });
@@ -1077,7 +1078,18 @@ async function home() {
   <section class="panel"><span class="eyebrow">How it works</span><h2>From products to replenishment</h2><div class="feature-grid"><div class="feature"><b>1. Add products</b><span>Set prices, categories, and opening stock.</span></div><div class="feature"><b>2. Record sales</b><span>Inventory updates as demand is recorded.</span></div><div class="feature"><b>3. Analyse and predict</b><span>Review sales history and rule-based demand estimates.</span></div><div class="feature"><b>4. Restock inventory</b><span>Use suggested order quantities to plan replenishment.</span></div></div></section>
   <section class="panel"><span class="eyebrow">Customer feedback</span><h2>What customers say</h2>
     ${featuredFeedback.length ? `<div class="feature-grid">${featuredFeedback.slice(0, 3).map(item => `<article class="feature"><b>${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)}</b><p>${esc(item.message)}</p><span>${esc(item.customerName)} · ${esc(item.category)}</span></article>`).join('')}</div>` : '<div class="empty-state">Customer reviews will appear here after feedback is shared.</div>'}
-  </section><section class="panel"><span class="eyebrow">Contact</span><h2>Need help?</h2><p>Email <a href="mailto:${esc(contactConfig.email)}">${esc(contactConfig.email)}</a> · Phone ${esc(contactConfig.phone)} · ${esc(contactConfig.address)}</p><p>Working hours: ${esc(contactConfig.hours)}.</p><button class="btn alt" data-go="contact">Contact us</button></section>`);
+  </section>
+  <section class="panel"><span class="eyebrow">Positive review examples · demo only</span><h2>Preview customer feedback</h2>
+    <p class="empty">These 10 fictional reviews are display samples, not verified or submitted customer feedback.</p>
+    ${renderDemoFeedback()}
+  </section>
+  <section class="panel"><span class="eyebrow">Alert examples · demo only</span><h2>Sample stock alerts</h2>
+    <p class="empty">These five examples are fictional and do not reflect current inventory.</p>
+    ${renderDemoAlerts()}
+  </section>
+  ${renderDemoHistory()}
+  ${currentUser.role === 'ADMIN' ? '<section class="panel"><span class="eyebrow">Demand planning</span><h2>Forecast from recorded sales</h2><p>Open the dashboard or Forecast tab to see this product-level forecast using your recorded sales history.</p><button class="btn" data-go="forecast">Open forecast</button></section>' : ''}
+  <section class="panel"><span class="eyebrow">Contact</span><h2>Need help?</h2><p>Email <a href="mailto:${esc(contactConfig.email)}">${esc(contactConfig.email)}</a> · Phone ${esc(contactConfig.phone)} · ${esc(contactConfig.address)}</p><p>Working hours: ${esc(contactConfig.hours)}.</p><button class="btn alt" data-go="contact">Contact us</button></section>`);
   if (!isCustomer) {
     $('#homeProducts').onclick = () => goTab('products');
     $('#homeOverview').onclick = () => goTab('overview');
@@ -1406,15 +1418,46 @@ async function loadDemandForecast(productId) {
   panel.innerHTML = '<div class="empty-state">Loading recorded sales and forecast…</div>';
   try {
     const forecast = await api(`/forecast?productId=${encodeURIComponent(productId)}`);
-    if (request !== forecastRequestVersion || tab !== 'overview') return;
+    if (request !== forecastRequestVersion || !['overview', 'forecast'].includes(tab)) return;
     panel.innerHTML = renderForecastContent(forecast);
     setupForecastRange(forecast);
   } catch (error) {
-    if (request === forecastRequestVersion && tab === 'overview') {
+    if (request === forecastRequestVersion && ['overview', 'forecast'].includes(tab)) {
       panel.innerHTML = `<div class="empty-state">Forecast could not be loaded: ${esc(error.message)}</div>`;
     }
     throw error;
   }
+}
+function setupForecastProductSelection() {
+  const forecastProduct = $('#forecastProduct');
+  if (!forecastProduct) return;
+  forecastProduct.onchange = () => {
+    forecastProductSelection = forecastProduct.value;
+    void loadDemandForecast(forecastProduct.value).catch(error => toast(error.message, true));
+  };
+  if (forecastProduct.value) {
+    void loadDemandForecast(forecastProduct.value).catch(error => toast(error.message, true));
+  }
+}
+async function forecastPage() {
+  const version = renderVersion;
+  const selectedProductExists = products.some(product => String(product.id) === forecastProductSelection);
+  if (!selectedProductExists) forecastProductSelection = products.length ? String(products[0].id) : '';
+  const forecastOptions = products.map(product =>
+    `<option value="${product.id}" ${String(product.id) === forecastProductSelection ? 'selected' : ''}>${esc(product.name)}</option>`
+  ).join('');
+  $('#view').innerHTML = `<section class="page-heading">
+    <div><span class="eyebrow">Demand planning</span><h2>Demand forecast</h2>
+      <p>Recorded sales history and weighted moving-average estimates. Forecasts are not sample data.</p></div>
+    <div class="page-actions"><button class="btn alt" data-go="overview">Back to dashboard</button></div>
+  </section>
+  <section class="panel">
+    <div class="forecast-controls"><label for="forecastProduct">Select product</label>
+      <select id="forecastProduct" ${products.length ? '' : 'disabled'}>${forecastOptions || '<option value="">No products available</option>'}</select></div>
+    <div id="forecastResults" aria-live="polite"><div class="empty-state">Select a product to load the forecast.</div></div>
+  </section>`;
+  if (version !== renderVersion || tab !== 'forecast') return;
+  setupForecastProductSelection();
 }
 function renderStockNotifications(summary) {
   const notifications = summary.notifications || [];
@@ -1424,6 +1467,11 @@ function renderStockNotifications(summary) {
     <section class="panel"><div class="page-heading"><div><span class="eyebrow">Active notifications</span><h2>Products below minimum stock</h2>
       <p>Low, critical and out-of-stock conditions are based on each product’s configured minimum level.</p></div></div>
       <div id="stockNotificationsList">${renderStockAlertRows(notifications)}</div></section>`;
+  $('#view').insertAdjacentHTML('beforeend', `<section class="panel">
+    <span class="eyebrow">Alert examples · demo only</span><h2>Sample stock alerts</h2>
+    <p class="empty">These five examples are fictional and do not reflect current inventory.</p>
+    ${renderDemoAlerts()}
+  </section>`);
   setupAlertReadButtons();
 }
 async function stockNotifications() {
@@ -1522,22 +1570,14 @@ async function overview() {
   </section>
   ${currentUser.role === 'ADMIN' ? `<section class="panel">
     <div class="page-heading"><div><span class="eyebrow">Demand planning</span><h2>Demand forecasting</h2>
-      <p>Historical daily sales, recent sales and weighted moving-average estimates for an individual product.</p></div></div>
+      <p>Historical daily sales, recent sales and weighted moving-average estimates for an individual product.</p></div>
+      <button class="btn alt" data-go="forecast">Open forecast tab</button></div>
     <div class="forecast-controls"><label for="forecastProduct">Select product</label>
       <select id="forecastProduct" ${products.length ? '' : 'disabled'}>${forecastOptions || '<option value="">No products available</option>'}</select></div>
     <div id="forecastResults" aria-live="polite"><div class="empty-state">Select a product to load the forecast.</div></div>
   </section>` : ''}`;
   setupAlertReadButtons();
-  const forecastProduct = $('#forecastProduct');
-  if (forecastProduct) {
-    forecastProduct.onchange = () => {
-      forecastProductSelection = forecastProduct.value;
-      void loadDemandForecast(forecastProduct.value).catch(error => toast(error.message, true));
-    };
-    if (forecastProduct.value) {
-      void loadDemandForecast(forecastProduct.value).catch(error => toast(error.message, true));
-    }
-  }
+  setupForecastProductSelection();
   if (currentUser.role === 'ADMIN') {
     $('#view').insertAdjacentHTML('beforeend', `<section class="panel"><span class="eyebrow">Reports</span><h2>Download CSV reports</h2><div class="page-actions">
       <button class="btn alt" data-report="inventory">Inventory</button><button class="btn alt" data-report="sales">Sales</button><button class="btn alt" data-report="orders">Orders</button><button class="btn alt" data-report="suppliers">Suppliers</button>
@@ -1894,7 +1934,11 @@ async function feedback() {
   const featured = await cachedApi('/feedback/featured');
   if (tab !== 'feedback' || version !== renderVersion) return;
   $('#customerVoices').innerHTML = `<section class="page-heading"><div><span class="eyebrow">Customer voices</span><h2>What customers are saying</h2><p>Recent reviews rated four stars or higher.</p></div></section>
-    ${featured.length ? `<div class="feature-grid">${featured.map(item => `<article class="feature"><b>${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)}</b><p>${esc(item.message)}</p><span>${esc(item.customerName)} · ${esc(item.category)}</span></article>`).join('')}</div>` : '<div class="empty-state">Customer reviews will appear here after feedback is shared.</div>'}`;
+    ${featured.length ? `<div class="feature-grid">${featured.map(item => `<article class="feature"><b>${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)}</b><p>${esc(item.message)}</p><span>${esc(item.customerName)} · ${esc(item.category)}</span></article>`).join('')}</div>` : '<div class="empty-state">Customer reviews will appear here after feedback is shared.</div>'}
+    <section class="panel"><span class="eyebrow">Preview reviews · demo only</span><h2>Positive review examples</h2>
+      <p class="empty">These 10 fictional reviews are display samples, not verified or submitted customer feedback.</p>
+      ${renderDemoFeedback()}
+    </section>`;
 }
 
 async function manageFeedback() {
@@ -1907,7 +1951,11 @@ async function manageFeedback() {
       <div class="stat"><b>${average.toFixed(1)} / 5</b><span>Average rating</span></div>
       <div class="stat"><b>${lowRatings}</b><span>Ratings to follow up</span></div></div>
     <section class="panel table-panel wrap">${list.length ? `<table><thead><tr><th>Date</th><th>Customer</th><th>Email</th><th>Order</th><th>Rating</th><th>Category</th><th>Message</th><th></th></tr></thead><tbody>
-      ${list.map(item => `<tr><td>${esc(item.createdAt)}</td><td>${esc(item.customerName)}</td><td>${esc(item.email)}</td><td>${esc(item.orderId)}</td><td>${item.rating}/5</td><td>${esc(item.category)}</td><td>${esc(item.message)}</td><td><button class="btn sm del" data-feedback-delete="${item.id}">Delete</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No feedback yet. Customers can share a rating and comments from their Feedback page. Their responses will appear here.</div>'}</section>`;
+      ${list.map(item => `<tr><td>${esc(item.createdAt)}</td><td>${esc(item.customerName)}</td><td>${esc(item.email)}</td><td>${esc(item.orderId)}</td><td>${item.rating}/5</td><td>${esc(item.category)}</td><td>${esc(item.message)}</td><td><button class="btn sm del" data-feedback-delete="${item.id}">Delete</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state">No feedback yet. Customers can share a rating and comments from their Feedback page. Their responses will appear here.</div>'}</section>
+    <section class="panel"><span class="eyebrow">Preview reviews · demo only</span><h2>Positive review examples</h2>
+      <p class="empty">These 10 fictional reviews are not customer submissions and are excluded from feedback totals.</p>
+      ${renderDemoFeedback()}
+    </section>`;
   list.forEach(item => document.querySelector(`[data-feedback-delete="${item.id}"]`).onclick = () => {
     if (confirm('Delete this feedback record?')) act(() => api(`/feedback/${item.id}`, 'DELETE'), 'Feedback deleted');
   });
@@ -2035,7 +2083,8 @@ async function sales() {
     <label>To <input id="salesTo" type="date" aria-label="Sales to date"></label>
     <button class="btn alt" id="clearSalesFilters">Clear filters</button>
   </div><p id="salesFilterMessage" class="empty" aria-live="polite"></p></section>
-  <div id="salesSummary"></div><div class="panel table-panel wrap" id="salesList"></div>`;
+  <div id="salesSummary"></div><div class="panel table-panel wrap" id="salesList"></div>
+  ${renderDemoHistory()}`;
   const draw = () => {
     const query = $('#salesSearch').value.trim().toLowerCase();
     const from = $('#salesFrom').value, to = $('#salesTo').value;
