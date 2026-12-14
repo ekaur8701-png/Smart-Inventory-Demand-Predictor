@@ -458,6 +458,32 @@ const apiCache = new Map(), pendingApi = new Map();
 const cart = new Map();
 let checkoutStep = 'cart';
 let checkoutDraft = {};
+const demoFeedback = [
+  {name: 'Demo customer 01', category: 'Product quality', message: 'The notebook feels sturdy, and the pages are smooth for everyday notes.'},
+  {name: 'Demo customer 02', category: 'Ordering', message: 'Finding the items I needed was simple, and checkout was straightforward.'},
+  {name: 'Demo customer 03', category: 'Delivery', message: 'Everything arrived neatly packed and in great condition.'},
+  {name: 'Demo customer 04', category: 'Support', message: 'The team answered my question clearly and helped me choose the right item.'},
+  {name: 'Demo customer 05', category: 'Product quality', message: 'A practical product that works exactly as expected.'},
+  {name: 'Demo customer 06', category: 'Ordering', message: 'The product details made it easy to compare options before ordering.'},
+  {name: 'Demo customer 07', category: 'Delivery', message: 'My order was easy to follow, and the items were well protected.'},
+  {name: 'Demo customer 08', category: 'Product quality', message: 'Good everyday essentials at a fair price. I would shop here again.'},
+  {name: 'Demo customer 09', category: 'Support', message: 'Friendly service and a quick response when I needed help.'},
+  {name: 'Demo customer 10', category: 'Other', message: 'A smooth shopping experience from browsing through to checkout.'}
+];
+const demoAlerts = [
+  {productName: 'Demo item — Notebook', quantity: 2, minimumStock: 10, status: 'Critical Stock'},
+  {productName: 'Demo item — USB Cable', quantity: 0, minimumStock: 8, status: 'Out of Stock'},
+  {productName: 'Demo item — Wireless Mouse', quantity: 4, minimumStock: 8, status: 'Low Stock'},
+  {productName: 'Demo item — Pen Set', quantity: 1, minimumStock: 6, status: 'Critical Stock'},
+  {productName: 'Demo item — Headphones', quantity: 3, minimumStock: 7, status: 'Low Stock'}
+];
+const demoHistory = [
+  {date: 'Sample · 1 day ago', event: 'Sale', item: 'Notebook', quantity: 3, status: 'Completed'},
+  {date: 'Sample · 2 days ago', event: 'Restock', item: 'USB Cable', quantity: 12, status: 'Received'},
+  {date: 'Sample · 3 days ago', event: 'Sale', item: 'Wireless Mouse', quantity: 2, status: 'Completed'},
+  {date: 'Sample · 4 days ago', event: 'Restock', item: 'Pen Set', quantity: 20, status: 'Pending'},
+  {date: 'Sample · 5 days ago', event: 'Sale', item: 'Headphones', quantity: 1, status: 'Completed'}
+];
 
 function cachedApi(path) {
   if (apiCache.has(path)) return Promise.resolve(apiCache.get(path));
@@ -631,6 +657,28 @@ function renderStockAlertRows(notifications) {
     <div class="stock-alert-actions"><span class="tag stock-alert-status ${alertStatusClass(notification.status)}">${esc(notification.status)}</span>
       ${notification.read ? '<span class="empty">Read</span>' : `<button class="btn alt sm" data-alert-read="${notification.id}">Mark read</button>`}</div>
   </div>`).join('')}</div>`;
+}
+function renderDemoFeedback() {
+  return `<div class="feature-grid">${demoFeedback.map(item => `<article class="feature">
+    <b aria-label="5 out of 5 stars">★★★★★</b><p>${esc(item.message)}</p>
+    <span>${esc(item.name)} · ${esc(item.category)} · Demo</span>
+  </article>`).join('')}</div>`;
+}
+function renderDemoAlerts() {
+  return `<div class="alert-list">${demoAlerts.map(alert => `<div class="stock-alert-row">
+    <div class="stock-alert-copy"><strong>${esc(alert.productName)}</strong>
+      <small>Available: ${alert.quantity} · Example minimum: ${alert.minimumStock}</small></div>
+    <div class="stock-alert-actions"><span class="tag stock-alert-status ${alertStatusClass(alert.status)}">${esc(alert.status)}</span>
+      <span class="empty">Demo</span></div>
+  </div>`).join('')}</div>`;
+}
+function renderDemoHistory() {
+  return `<div class="sample-history"><div class="sample-history-head"><h3>Example activity</h3><span class="tag">Demo only</span></div>
+    <p class="sample-history-note">Fictional sample rows for preview; these are not saved sales or restocks.</p>
+    <div class="wrap"><table><thead><tr><th>When</th><th>Type</th><th>Item</th><th>Qty</th><th>Status</th></tr></thead><tbody>
+      ${demoHistory.map(item => `<tr><td>${esc(item.date)}</td><td>${esc(item.event)}</td><td>${esc(item.item)}</td><td>${item.quantity}</td><td>${esc(item.status)}</td></tr>`).join('')}
+    </tbody></table></div>
+  </div>`;
 }
 async function markStockAlertRead(id) {
   try {
@@ -1455,11 +1503,22 @@ async function overview() {
       ${r.recentRestocks.map(item => `<tr><td>${esc(item.restockDate)}</td><td>${esc(item.productName)}</td><td>${esc(item.supplierName)}</td><td>${item.quantity}</td><td>${esc(item.status)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty-state">No restock activity yet.</div>'}
     </section>` : ''}
   </div>
+  ${renderDemoHistory()}
+  <section class="panel">
+    <span class="eyebrow">Customer feedback · demo only</span><h2>Positive review examples</h2>
+    <p class="empty">These 10 fictional reviews are display samples, not verified or submitted customer feedback.</p>
+    ${renderDemoFeedback()}
+  </section>
   <section class="panel">
     <div class="page-heading"><div><span class="eyebrow">Automatic inventory monitoring</span><h2>Low-stock alerts</h2>
       <p>Unread alerts: <span id="dashboardUnreadCount">${stockAlertSummary.unreadCount}</span> · refreshed from current stock levels.</p></div>
       <div class="page-actions"><button class="btn alt" data-go="notifications">View all alerts</button>${currentUser.role === 'ADMIN' ? '<button class="btn" data-go="reorder">Open restock page</button>' : ''}</div></div>
     <div id="dashboardStockAlerts">${renderStockAlertRows(stockAlertSummary.notifications.slice(0, 5))}</div>
+  </section>
+  <section class="panel">
+    <span class="eyebrow">Alert examples · demo only</span><h2>Sample stock alerts</h2>
+    <p class="empty">These five examples are fictional and do not reflect current inventory.</p>
+    ${renderDemoAlerts()}
   </section>
   ${currentUser.role === 'ADMIN' ? `<section class="panel">
     <div class="page-heading"><div><span class="eyebrow">Demand planning</span><h2>Demand forecasting</h2>
